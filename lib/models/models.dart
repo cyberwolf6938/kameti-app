@@ -1,10 +1,12 @@
+import '../l10n/strings.dart';
+
 enum Frequency { daily, weekly, monthly }
 
 extension FrequencyLabel on Frequency {
   String get label => switch (this) {
-        Frequency.daily => 'Daily',
-        Frequency.weekly => 'Weekly',
-        Frequency.monthly => 'Monthly',
+        Frequency.daily => tr('Daily'),
+        Frequency.weekly => tr('Weekly'),
+        Frequency.monthly => tr('Monthly'),
       };
 
   /// How many payments of this frequency fall in one payout cycle of [payout].
@@ -16,21 +18,16 @@ extension FrequencyLabel on Frequency {
         _ => 1,
       };
 
-  String get unit => switch (this) {
-        Frequency.daily => 'din',
-        Frequency.weekly => 'hafte',
-        Frequency.monthly => 'mahine',
-      };
 }
 
 enum PayState { paid, pending, overdue, upcoming }
 
 extension PayStateLabel on PayState {
   String get label => switch (this) {
-        PayState.paid => 'Paid',
-        PayState.pending => 'Pending',
-        PayState.overdue => 'Overdue',
-        PayState.upcoming => 'Upcoming',
+        PayState.paid => tr('Paid'),
+        PayState.pending => tr('Pending'),
+        PayState.overdue => tr('Overdue'),
+        PayState.upcoming => tr('Upcoming'),
       };
 }
 
@@ -129,7 +126,7 @@ class Committee {
   /// e.g. "Daily · opens monthly".
   String get scheduleLabel => payFrequency == frequency
       ? frequency.label
-      : '${payFrequency.label} · opens ${frequency.label.toLowerCase()}';
+      : tr('{pay} · opens {payout}', {'pay': payFrequency.label, 'payout': frequency.label});
 
   /// Members in payout order: drawn positions first, the rest after.
   List<int> get rowOrder {
@@ -163,8 +160,20 @@ class ChatMessage {
 }
 
 class ActivityEntry {
-  const ActivityEntry({required this.time, required this.text});
+  const ActivityEntry({required this.time, required this.text, this.args = const {}});
 
   final String time;
+
+  /// English template, translated with [args] when shown.
   final String text;
+  final Map<String, Object> args;
+
+  String get display => tr(text, {
+        for (final e in args.entries)
+          e.key.replaceFirst('@', ''): e.key.startsWith('@')
+              ? tr(e.value is String && PayState.values.any((s) => s.name == e.value)
+                  ? PayState.values.firstWhere((s) => s.name == e.value).label
+                  : '${e.value}')
+              : e.value,
+      });
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/strings.dart';
 import 'package:flutter/services.dart';
 
 import '../data/store.dart';
@@ -75,11 +77,11 @@ class _InviteSheetState extends State<_InviteSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Invite member', style: theme.textTheme.titleLarge),
+            Text(tr('Invite member'), style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
             DropdownButtonFormField<int>(
               value: _member,
-              decoration: const InputDecoration(labelText: 'Member'),
+              decoration: InputDecoration(labelText: tr('Member')),
               items: [
                 for (var i = 0; i < c.members.length; i++)
                   if (!c.members[i].isAdmin)
@@ -92,16 +94,16 @@ class _InviteSheetState extends State<_InviteSheet> {
             ),
             const SizedBox(height: 16),
             SegmentedButton<Access>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: Access.read,
                   icon: Icon(Icons.visibility_outlined),
-                  label: Text('Read'),
+                  label: Text(tr('Read')),
                 ),
                 ButtonSegment(
                   value: Access.write,
                   icon: Icon(Icons.edit_outlined),
-                  label: Text('Write'),
+                  label: Text(tr('Write')),
                 ),
               ],
               selected: {_access},
@@ -113,15 +115,15 @@ class _InviteSheetState extends State<_InviteSheet> {
             const SizedBox(height: 10),
             Text(
               isWrite
-                  ? 'One-time link: edit permission works once, then closes.'
-                  : 'Read link: the member can view the whole sheet.',
+                  ? tr('One-time link: edit permission works once, then closes.')
+                  : tr('Read link: the member can view the whole sheet.'),
               style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _generate,
               icon: const Icon(Icons.link_rounded),
-              label: const Text('Generate link'),
+              label: Text(tr('Generate link')),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
             if (_link != null) ...[
@@ -136,13 +138,13 @@ class _InviteSheetState extends State<_InviteSheet> {
                   children: [
                     Expanded(child: SelectableText(_link!)),
                     IconButton(
-                      tooltip: 'Copy',
+                      tooltip: tr('Copy'),
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: _link!));
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Link copied')),
+                          SnackBar(content: Text(tr('Link copied'))),
                         );
                       },
                     ),

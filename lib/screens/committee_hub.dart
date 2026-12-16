@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../utils/format.dart';
 import 'activity_screen.dart';
@@ -53,17 +55,17 @@ class _CommitteeHubState extends State<CommitteeHub> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.casino_rounded),
-                tooltip: 'Live draw',
+                tooltip: tr('Live draw'),
                 onPressed: () => _open(LiveDrawScreen(committeeId: c.id)),
               ),
               IconButton(
                 icon: const Icon(Icons.history_rounded),
-                tooltip: 'Activity',
+                tooltip: tr('Activity'),
                 onPressed: () => _open(ActivityScreen(committeeId: c.id)),
               ),
               IconButton(
                 icon: const Icon(Icons.settings_rounded),
-                tooltip: 'Settings',
+                tooltip: tr('Settings'),
                 onPressed: () => _open(CommitteeSettingsScreen(committeeId: c.id)),
               ),
             ],
@@ -83,21 +85,21 @@ class _CommitteeHubState extends State<CommitteeHub> {
             child: NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const [
+            destinations: [
               NavigationDestination(
                 icon: Icon(Icons.table_chart_outlined),
                 selectedIcon: Icon(Icons.table_chart),
-                label: 'Sheet',
+                label: tr('Sheet'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.chat_bubble_outline),
                 selectedIcon: Icon(Icons.chat_bubble),
-                label: 'Chat',
+                label: tr('Chat'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.group_outlined),
                 selectedIcon: Icon(Icons.group),
-                label: 'Members',
+                label: tr('Members'),
               ),
             ],
           ),

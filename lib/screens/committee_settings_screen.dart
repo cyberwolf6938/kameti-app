@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../widgets/common.dart';
 
@@ -26,9 +28,9 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
   Future<void> _endCommittee() async {
     final ok = await confirmAction(
       context,
-      title: 'End this committee?',
-      body: 'The sheet becomes read-only for everyone. You can still view it.',
-      action: 'End committee',
+      title: tr('End this committee?'),
+      body: tr('The sheet becomes read-only for everyone. You can still view it.'),
+      action: tr('End committee'),
       destructive: true,
     );
     if (ok) AppStore.instance.endCommittee(widget.committeeId);
@@ -37,9 +39,9 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
   Future<void> _deleteCommittee() async {
     final ok = await confirmAction(
       context,
-      title: 'Delete committee?',
-      body: 'The sheet, chat and history will be removed for all members. This cannot be undone.',
-      action: 'Delete',
+      title: tr('Delete committee?'),
+      body: tr('The sheet, chat and history will be removed for all members. This cannot be undone.'),
+      action: tr('Delete'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -54,7 +56,7 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Committee settings')),
+      appBar: AppBar(title: Text(tr('Committee settings'))),
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
@@ -66,7 +68,7 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text('Committee name', style: theme.textTheme.titleMedium),
+              Text(tr('Committee name'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               TextField(
                 controller: _name,
@@ -78,14 +80,14 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
                   alignment: Alignment.centerRight,
                   child: FilledButton(
                     onPressed: () => store.renameCommittee(c.id, _name.text),
-                    child: const Text('Save name'),
+                    child: Text(tr('Save name')),
                   ),
                 ),
               const SizedBox(height: 24),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Members can send messages'),
-                subtitle: const Text('Off means chat is admin-only, like a WhatsApp announcement group.'),
+                title: Text(tr('Members can send messages')),
+                subtitle: Text(tr('Off means chat is admin-only, like a WhatsApp announcement group.')),
                 value: c.membersCanChat,
                 onChanged: canManage
                     ? (v) => store.setMembersCanChat(c.id, v)
@@ -98,17 +100,17 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  child: const Text('End committee'),
+                  child: Text(tr('End committee')),
                 ),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: _deleteCommittee,
                   style: TextButton.styleFrom(foregroundColor: cs.error),
-                  child: const Text('Delete committee'),
+                  child: Text(tr('Delete committee')),
                 ),
               ] else if (c.isAdmin && c.ended) ...[
                 Text(
-                  'This committee has ended. You can delete it.',
+                  tr('This committee has ended. You can delete it.'),
                   style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
@@ -120,13 +122,13 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
                     minimumSize: const Size.fromHeight(52),
                   ),
                   icon: const Icon(Icons.delete_outline_rounded),
-                  label: const Text('Delete committee'),
+                  label: Text(tr('Delete committee')),
                 ),
               ] else
                 Text(
                   c.ended
-                      ? 'This committee has ended.'
-                      : 'Only the admin can change settings.',
+                      ? tr('This committee has ended.')
+                      : tr('Only the admin can change settings.'),
                   style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
             ],

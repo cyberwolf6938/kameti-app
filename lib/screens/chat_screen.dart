@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
@@ -56,7 +58,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: messages.isEmpty
                   ? Center(
                       child: Text(
-                        'No messages yet',
+                        tr('No messages yet'),
                         style: theme.textTheme.bodyMedium?.copyWith(color: cs.outline),
                       ),
                     )
@@ -81,14 +83,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           controller: _controller,
                           minLines: 1,
                           maxLines: 4,
-                          decoration: const InputDecoration(
-                            hintText: 'Message the committee',
+                          decoration: InputDecoration(
+                            hintText: tr('Message the committee'),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
-                        tooltip: 'Send',
+                        tooltip: tr('Send'),
                         onPressed: () => _send(c),
                         icon: const Icon(Icons.send_rounded),
                       ),
@@ -114,8 +116,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       const SizedBox(width: 8),
                       Text(
                         c.ended
-                            ? 'Committee ended · chat closed'
-                            : 'Only admins can send messages',
+                            ? tr('Committee ended · chat closed')
+                            : tr('Only admins can send messages'),
                         style: theme.textTheme.bodyMedium,
                       ),
                     ],
@@ -164,7 +166,7 @@ class _Bubble extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        mine ? 'You (${message.sender})' : message.sender,
+                        mine ? tr('You ({name})', {'name': message.sender}) : message.sender,
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: mine ? cs.onPrimaryContainer : cs.primary,
@@ -216,21 +218,21 @@ class _Bubble extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Report message'),
+              title: Text(tr('Report message')),
               onTap: () {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Reported to the admin')),
+                  SnackBar(content: Text(tr('Reported to the admin'))),
                 );
               },
             ),
             ListTile(
               leading: const Icon(Icons.block_rounded),
-              title: const Text('Block sender'),
+              title: Text(tr('Block sender')),
               onTap: () {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${message.sender} blocked')),
+                  SnackBar(content: Text(tr('{name} blocked', {'name': message.sender}))),
                 );
               },
             ),

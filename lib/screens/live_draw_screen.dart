@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../theme/palette.dart';
@@ -164,7 +166,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Live draw')),
+      appBar: AppBar(title: Text(tr('Live draw'))),
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
@@ -192,7 +194,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
                 ],
               ),
               const SizedBox(height: 8),
-              PresenceStrip(committee: c, label: 'watching'),
+              PresenceStrip(committee: c, label: tr('watching')),
               const SizedBox(height: 12),
               _WheelStage(
                 committee: c,
@@ -211,7 +213,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
                       child: FilledButton.icon(
                         onPressed: _busy ? null : () => _spinNext(c),
                         icon: const Icon(Icons.rotate_right_rounded),
-                        label: const Text('Spin next'),
+                        label: Text(tr('Spin next')),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -221,19 +223,19 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
                             ? null
                             : () => _drawAll(c),
                         icon: const Icon(Icons.auto_awesome_rounded),
-                        label: const Text('Draw all'),
+                        label: Text(tr('Draw all')),
                       ),
                     ),
                   ],
                 )
               else if (!c.isAdmin)
                 Text(
-                  'Only the admin can start a draw. Everyone can watch live.',
+                  tr('Only the admin can start a draw. Everyone can watch live.'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
               const SizedBox(height: 24),
-              Text('Draw order', style: theme.textTheme.titleLarge),
+              Text(tr('Draw order'), style: theme.textTheme.titleLarge),
               const SizedBox(height: 10),
               for (var k = 0; k < c.cycles; k++)
                 _OrderRow(committee: c, cycle: k, revealed: k < shown),
@@ -284,8 +286,8 @@ class _LiveBadgeState extends State<_LiveBadge> with SingleTickerProviderStateMi
             ),
           ),
           const SizedBox(width: 6),
-          const Text(
-            'LIVE',
+          Text(
+            tr('LIVE'),
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1),
           ),
         ],
@@ -322,17 +324,17 @@ class _WheelStage extends StatelessWidget {
     String headline;
     String sub;
     if (spinning) {
-      headline = 'Ghoom raha hai…';
-      sub = 'Sab dekh rahe hain';
+      headline = tr('Spinning…');
+      sub = tr('Everyone is watching');
     } else if (winner != null && winnerCycle != null) {
       headline = c.members[winner!].name;
-      sub = 'Cycle ${winnerCycle! + 1} · ${c.cycleLabels[winnerCycle!]} ki committee';
+      sub = tr('Cycle {n} · {label} payout', {'n': winnerCycle! + 1, 'label': c.cycleLabels[winnerCycle!]});
     } else if (pool.isEmpty) {
-      headline = 'Draw mukammal';
-      sub = 'Sab ki baari tay ho chuki hai';
+      headline = tr('Draw complete');
+      sub = tr('Every turn has been decided');
     } else {
-      headline = 'Agli baari kis ki?';
-      sub = '${pool.length} members wheel par';
+      headline = tr('Who\'s next?');
+      sub = tr('{n} members on the wheel', {'n': pool.length});
     }
 
     return Container(
@@ -624,13 +626,13 @@ class _OrderRow extends StatelessWidget {
     String status;
     Color tone;
     if (cycle < c.currentCycle) {
-      status = 'Paid out';
+      status = tr('Paid out');
       tone = cs.onSurfaceVariant;
     } else if (cycle == c.currentCycle) {
-      status = 'Current';
+      status = tr('Current');
       tone = cs.primary;
     } else {
-      status = 'Upcoming';
+      status = tr('Upcoming');
       tone = cs.onSurfaceVariant;
     }
 

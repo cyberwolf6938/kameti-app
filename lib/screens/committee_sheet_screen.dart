@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../theme/palette.dart';
@@ -45,8 +47,8 @@ class CommitteeSheetScreen extends StatelessWidget {
                     Expanded(
                       child: Text(
                         c.ended
-                            ? 'This committee has ended. Read-only.'
-                            : 'Read-only · only admin can edit',
+                            ? tr('This committee has ended. Read-only.')
+                            : tr('Read-only · only admin can edit'),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
@@ -61,16 +63,16 @@ class CommitteeSheetScreen extends StatelessWidget {
                 Expanded(
                   child: Text(
                     c.installments > 1
-                        ? '${formatRs(c.amountPerMember)} ${c.payFrequency.label.toLowerCase()} · '
-                            '${c.installments} payments per ${c.frequency == Frequency.weekly ? 'week' : 'month'}'
-                        : 'Rows are in payout order',
+                        ? '${formatRs(c.amountPerMember)} ${c.payFrequency.label} · ' +
+                            tr('{n} payments per {period}', {'n': c.installments, 'period': tr(c.frequency == Frequency.weekly ? 'week' : 'month')})
+                        : tr('Rows are in payout order'),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ),
                 if (canEdit)
                   TextButton.icon(
                     icon: const Icon(Icons.swap_vert_rounded),
-                    label: const Text('Payout order'),
+                    label: Text(tr('Payout order')),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -98,10 +100,9 @@ class _PayoutBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = committee;
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
     final cycle = c.currentCycle;
     final winner = c.winnerOf(cycle);
-    final name = winner == null ? 'Not drawn yet' : c.members[winner].name;
+    final name = winner == null ? tr('Not drawn yet') : c.members[winner].name;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -125,18 +126,18 @@ class _PayoutBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Cycle ${cycle + 1} payout · ${c.cycleLabels[cycle]}',
-                  style: TextStyle(color: cs.onPrimary.withOpacity(0.8)),
+                  tr('Cycle {n} payout · {label}', {'n': cycle + 1, 'label': c.cycleLabels[cycle]}),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   name,
-                  style: theme.textTheme.titleLarge?.copyWith(color: cs.onPrimary),
+                  style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Receives ${formatRs(c.pot)}',
-                  style: TextStyle(color: cs.onPrimary),
+                  tr('Receives {amount}', {'amount': formatRs(c.pot)}),
+                  style: TextStyle(color: Colors.white),
                 ),
               ],
             ),
@@ -272,7 +273,7 @@ class _NameHeader extends StatelessWidget {
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Text(
-        '#  Member',
+        tr('#  Member'),
         style: theme.textTheme.labelLarge?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -326,7 +327,7 @@ class _NameCell extends StatelessWidget {
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  payout == null ? 'Not drawn' : 'Gets $payout',
+                  payout == null ? tr('Not drawn') : tr('Gets {label}', {'label': payout}),
                   style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
                 ),
               ],
@@ -462,8 +463,8 @@ class _PayCell extends StatelessWidget {
         SnackBar(
           content: Text(
             committee.ended
-                ? 'Committee ended · read-only'
-                : 'Only the admin can edit this sheet',
+                ? tr('Committee ended · read-only')
+                : tr('Only the admin can edit this sheet'),
           ),
         ),
       );
@@ -530,8 +531,8 @@ class _PayCell extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${formatRs(c.amountPerMember)} ${c.payFrequency.label.toLowerCase()}, '
-                    '$n payments this ${c.frequency == Frequency.weekly ? 'week' : 'month'}',
+                    '${formatRs(c.amountPerMember)} ${c.payFrequency.label} · ' +
+                    tr('{n} payments this {period}', {'n': n, 'period': tr(c.frequency == Frequency.weekly ? 'week' : 'month')}),
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 20),
@@ -547,7 +548,7 @@ class _PayCell extends StatelessWidget {
                         children: [
                           Text('$count / $n', style: theme.textTheme.headlineMedium),
                           Text(
-                            '${formatRs(count * c.amountPerMember)} of ${formatRs(c.perMemberPerCycle)}',
+                            tr('{a} of {b}', {'a': formatRs(count * c.amountPerMember), 'b': formatRs(c.perMemberPerCycle)}),
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
@@ -562,11 +563,11 @@ class _PayCell extends StatelessWidget {
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: () => setSheet(() => count = n),
-                    child: const Text('All paid'),
+                    child: Text(tr('All paid')),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Mark overdue'),
+                    title: Text(tr('Mark overdue')),
                     value: overdue && count < n,
                     onChanged: count < n ? (v) => setSheet(() => overdue = v) : null,
                   ),
@@ -574,7 +575,7 @@ class _PayCell extends StatelessWidget {
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    child: const Text('Save'),
+                    child: Text(tr('Save')),
                   ),
                 ],
               ),

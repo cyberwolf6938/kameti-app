@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../theme/palette.dart';
@@ -33,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(const CreateCommitteeScreen()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Nayi committee'),
+        label: Text(tr('New committee')),
       ),
       body: SafeArea(
         child: ListenableBuilder(
@@ -75,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Assalam-o-Alaikum',
+                            tr('Hello'),
                             style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                           ),
                           Text(
@@ -115,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Is cycle me aap ne dena hai',
+                        tr('You pay this cycle'),
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
                       ),
                       const SizedBox(height: 6),
@@ -126,12 +128,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 18),
                       Row(
                         children: [
-                          _HeroStat(label: 'Active', value: '${active.length}'),
+                          _HeroStat(label: tr('Active'), value: '${active.length}'),
                           _HeroDivider(),
-                          _HeroStat(label: 'Total pot', value: formatRs(totalPot)),
+                          _HeroStat(label: tr('Total pot'), value: formatRs(totalPot)),
                           _HeroDivider(),
                           _HeroStat(
-                            label: 'Admin',
+                            label: tr('Admin'),
                             value: '${all.where((c) => c.isAdmin).length}',
                           ),
                         ],
@@ -142,21 +144,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 24),
                 Row(
                   children: [
-                    Text('Meri committees', style: theme.textTheme.titleLarge),
-                    const Spacer(),
-                    UrduText(
-                      'میری کمیٹیاں',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                    ),
+                    Text(tr('My committees'), style: theme.textTheme.titleLarge),
                   ],
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<int>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 0, label: Text('Sab')),
-                    ButtonSegment(value: 1, label: Text('Admin')),
-                    ButtonSegment(value: 2, label: Text('Member')),
+                  segments: [
+                    ButtonSegment(value: 0, label: Text(tr('All'))),
+                    ButtonSegment(value: 1, label: Text(tr('Admin'))),
+                    ButtonSegment(value: 2, label: Text(tr('Member'))),
                   ],
                   selected: {_filter},
                   onSelectionChanged: (s) => setState(() => _filter = s.first),
@@ -271,7 +268,7 @@ class _CommitteeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${c.members.length} members · ${c.scheduleLabel}',
+                      tr('{n} members · {schedule}', {'n': c.members.length, 'schedule': c.scheduleLabel}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
@@ -287,7 +284,7 @@ class _CommitteeCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Ended',
+                    tr('Ended'),
                     style: TextStyle(
                       color: cs.onErrorContainer,
                       fontWeight: FontWeight.w700,
@@ -307,7 +304,7 @@ class _CommitteeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Pot', style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(tr('Pot'), style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                     Text(
                       formatRs(c.pot),
                       style: theme.textTheme.titleLarge?.copyWith(color: cs.primary),
@@ -319,7 +316,7 @@ class _CommitteeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'Is baar: ${c.cycleLabels[c.currentCycle]}',
+                    tr('This cycle: {label}', {'label': c.cycleLabels[c.currentCycle]}),
                     style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   Row(
@@ -328,7 +325,7 @@ class _CommitteeCard extends StatelessWidget {
                       const Icon(Icons.emoji_events_rounded, size: 16, color: kGold),
                       const SizedBox(width: 4),
                       Text(
-                        winner == null ? 'Draw baqi' : c.members[winner].name.split(' ').first,
+                        winner == null ? tr('Not drawn') : c.members[winner].name.split(' ').first,
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -350,7 +347,7 @@ class _CommitteeCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Cycle ${c.currentCycle + 1} of ${c.cycles}',
+                tr('Cycle {n} of {m}', {'n': c.currentCycle + 1, 'm': c.cycles}),
                 style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
               const Spacer(),
@@ -361,7 +358,7 @@ class _CommitteeCard extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Text(
-                '$online online',
+                tr('{n} online', {'n': online}),
                 style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
@@ -385,10 +382,10 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(Icons.groups_outlined, size: 64, color: cs.outline),
           const SizedBox(height: 16),
-          Text('Abhi koi committee nahi', style: theme.textTheme.titleLarge),
+          Text(tr('No committees yet'), style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
-            'Nayi committee banayein, ya kisi dost ka invite link kholein.',
+            tr('Create a new committee, or open a friend\'s invite link.'),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),

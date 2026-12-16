@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/strings.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../data/store.dart';
@@ -44,7 +46,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = payVisual(context, state);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: v.bg,
         borderRadius: BorderRadius.circular(10),
@@ -53,7 +55,7 @@ class StatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(v.icon, size: 16, color: v.fg),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           Text(
             state.label,
             style: TextStyle(
@@ -79,13 +81,13 @@ class RoleBadge extends StatelessWidget {
     final bg = isAdmin ? cs.primaryContainer : cs.secondaryContainer;
     final fg = isAdmin ? cs.onPrimaryContainer : cs.onSecondaryContainer;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        isAdmin ? 'Admin' : 'Member',
+        isAdmin ? tr('Admin') : tr('Member'),
         style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
@@ -115,9 +117,9 @@ class KametiCard extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: const Color(0xFF2A1A8A).withValues(alpha: 0.06),
+                  color: Color(0xFF2A1A8A).withValues(alpha: 0.06),
                   blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  offset: Offset(0, 6),
                 ),
               ],
       ),
@@ -131,7 +133,7 @@ class KametiCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: EdgeInsets.all(18),
           child: child,
         ),
       ),
@@ -155,9 +157,9 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = FilledButton.styleFrom(
-      minimumSize: const Size.fromHeight(56),
+      minimumSize: Size.fromHeight(56),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
     );
     if (icon == null) {
       return FilledButton(onPressed: onPressed, style: style, child: Text(label));
@@ -204,7 +206,7 @@ Future<bool> confirmAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           style: destructive
@@ -232,22 +234,22 @@ Future<void> showRenameMemberDialog(
   final name = await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Member ka naam'),
+      title: Text(tr('Member name')),
       content: TextField(
         controller: controller,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(hintText: 'e.g. Ahmed'),
+        decoration: InputDecoration(hintText: tr('e.g. Ahmed')),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, controller.text),
-          child: const Text('Save'),
+          child: Text(tr('Save')),
         ),
       ],
     ),
@@ -274,7 +276,7 @@ class KametiLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.23),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF3511DF).withValues(alpha: 0.35),
+            color: Color(0xFF3511DF).withValues(alpha: 0.35),
             blurRadius: size * 0.35,
             offset: Offset(0, size * 0.12),
           ),
@@ -343,10 +345,10 @@ class PresenceAvatar extends StatelessWidget {
 /// "5 online" strip with stacked avatars. Presence is simulated until the
 /// backend (Firestore presence / Realtime Database) exists.
 class PresenceStrip extends StatelessWidget {
-  const PresenceStrip({super.key, required this.committee, this.label = 'online'});
+  const PresenceStrip({super.key, required this.committee, this.label});
 
   final Committee committee;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +392,7 @@ class PresenceStrip extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '$online $label · ${members.length - online} offline',
+                tr('{n} {label} · {m} offline', {'n': online, 'label': label ?? tr('online'), 'm': members.length - online}),
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
@@ -419,7 +421,7 @@ Future<void> showPresenceSheet(BuildContext context, Committee c) {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             children: [
-              Text('Kaun online hai', style: theme.textTheme.titleLarge),
+              Text(tr('Who\'s online'), style: theme.textTheme.titleLarge),
               const SizedBox(height: 12),
               for (final m in members)
                 ListTile(
@@ -427,7 +429,7 @@ Future<void> showPresenceSheet(BuildContext context, Committee c) {
                   leading: PresenceAvatar(member: m),
                   title: Text(m.name),
                   subtitle: Text(
-                    m.online ? 'Online' : 'Offline',
+                    m.online ? tr('Online') : tr('Offline'),
                     style: TextStyle(color: m.online ? kOnline : cs.onSurfaceVariant),
                   ),
                   trailing: m.isAdmin ? const RoleBadge(isAdmin: true) : null,

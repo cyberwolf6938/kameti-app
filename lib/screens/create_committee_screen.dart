@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
@@ -77,7 +79,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New committee')),
+      appBar: AppBar(title: Text(tr('New committee'))),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -85,33 +87,33 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
           children: [
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Committee name'),
+              decoration: InputDecoration(labelText: tr('Committee name')),
               validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+                  (v == null || v.trim().isEmpty) ? tr('Enter a name') : null,
             ),
             const SizedBox(height: 20),
             TextFormField(
               controller: _members,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Number of members',
-                helperText: 'You are the first member (admin). Add names later.',
+              decoration: InputDecoration(
+                labelText: tr('Number of members'),
+                helperText: tr('You are the first member (admin). Add names later.'),
               ),
               validator: (v) {
                 final n = int.tryParse(v?.trim() ?? '');
-                if (n == null || n < 2 || n > 50) return 'Between 2 and 50';
+                if (n == null || n < 2 || n > 50) return tr('Between 2 and 50');
                 return null;
               },
             ),
             const SizedBox(height: 20),
-            Text('Committee kab khulegi (payout)', style: theme.textTheme.titleMedium),
+            Text(tr('Payout frequency'), style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             SegmentedButton<Frequency>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: Frequency.daily, label: Text('Daily')),
-                ButtonSegment(value: Frequency.weekly, label: Text('Weekly')),
-                ButtonSegment(value: Frequency.monthly, label: Text('Monthly')),
+              segments: [
+                ButtonSegment(value: Frequency.daily, label: Text(tr('Daily'))),
+                ButtonSegment(value: Frequency.weekly, label: Text(tr('Weekly'))),
+                ButtonSegment(value: Frequency.monthly, label: Text(tr('Monthly'))),
               ],
               selected: {_payout},
               onSelectionChanged: (s) => setState(() {
@@ -121,7 +123,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
               }),
             ),
             const SizedBox(height: 20),
-            Text('Payment kitni baar', style: theme.textTheme.titleMedium),
+            Text(tr('Payment frequency'), style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             SegmentedButton<Frequency>(
               showSelectedIcon: false,
@@ -138,15 +140,14 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
               controller: _amount,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Har payment ki raqam (Rs.)',
+                labelText: tr('Amount per payment (Rs.)'),
                 helperText: _perCycle > 1
-                    ? '${_frequency.label} payment, $_perCycle payments per '
-                        '${_payout == Frequency.weekly ? 'week' : 'month'}'
+                    ? tr('{n} payments per {period}', {'n': _perCycle, 'period': tr(_payout == Frequency.weekly ? 'week' : 'month')})
                     : null,
               ),
               validator: (v) {
                 final n = int.tryParse(v?.trim() ?? '');
-                if (n == null || n <= 0) return 'Enter a valid amount';
+                if (n == null || n <= 0) return tr('Enter a valid amount');
                 return null;
               },
             ),
@@ -159,7 +160,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
               ),
               tileColor: cs.surfaceContainerLowest,
               leading: const Icon(Icons.calendar_month_outlined),
-              title: const Text('Start date'),
+              title: Text(tr('Start date')),
               subtitle: Text(
                 '${_start.day}/${_start.month}/${_start.year}',
               ),
@@ -179,7 +180,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Har ${_payout.unit} committee',
+                          tr(_payout == Frequency.daily ? 'Pot per day' : _payout == Frequency.weekly ? 'Pot per week' : 'Pot per month'),
                           style: TextStyle(color: cs.onPrimaryContainer),
                         ),
                         const SizedBox(height: 4),
@@ -207,7 +208,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(56),
               ),
-              child: const Text('Create committee'),
+              child: Text(tr('Create committee')),
             ),
           ],
         ),

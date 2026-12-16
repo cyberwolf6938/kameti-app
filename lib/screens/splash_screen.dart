@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
@@ -15,10 +17,10 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 1600), () {
+    Future<void>.delayed(Duration(milliseconds: 1600), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+        MaterialPageRoute(builder: (_) => OnboardingScreen()),
       );
     });
   }
@@ -27,11 +29,11 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: kBrandGradient),
+        decoration: BoxDecoration(gradient: kBrandGradient),
         child: Center(
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.7, end: 1),
-            duration: const Duration(milliseconds: 900),
+            duration: Duration(milliseconds: 900),
             curve: Curves.easeOutBack,
             builder: (context, v, child) => Opacity(
               opacity: ((v - 0.7) / 0.3).clamp(0.0, 1.0),
@@ -40,18 +42,18 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const KametiLogo(size: 110),
-                const SizedBox(height: 22),
+                KametiLogo(size: 110),
+                SizedBox(height: 22),
                 Text(
-                  'Kameti',
+                  tr('Kameti'),
                   style: Theme.of(context)
                       .textTheme
                       .displaySmall
                       ?.copyWith(color: Colors.white),
                 ),
-                const SizedBox(height: 6),
-                UrduText(
-                  'کمیٹی، آسان حساب',
+                SizedBox(height: 6),
+                Text(
+                  tr('Committee accounts made simple'),
                   style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 18),
                 ),
               ],
@@ -74,21 +76,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _page = 0;
 
-  static const List<_OnboardPage> _pages = [
+  static List<_OnboardPage> get _pages => [
     _OnboardPage(
       icon: Icons.groups_rounded,
-      title: 'Committees, organised',
-      body: 'Create a kameti sheet in minutes and share it with every member.',
+      title: tr('Committees, organised'),
+      body: tr('Create a kameti sheet in minutes and share it with every member.'),
     ),
     _OnboardPage(
       icon: Icons.casino_rounded,
-      title: 'Fair, live draws',
-      body: 'Watch the draw together. Everyone sees the same result, live.',
+      title: tr('Fair, live draws'),
+      body: tr('Watch the draw together. Everyone sees the same result, live.'),
     ),
     _OnboardPage(
       icon: Icons.payments_rounded,
-      title: 'Payments at a glance',
-      body: 'Tick who has paid each cycle. Members see exactly where things stand.',
+      title: tr('Payments at a glance'),
+      body: tr('Tick who has paid each cycle. Members see exactly where things stand.'),
     ),
   ];
 
@@ -118,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _finish, child: const Text('Skip')),
+                child: TextButton(onPressed: _finish, child: Text(tr('Skip'))),
               ),
               Expanded(
                 child: PageView.builder(
@@ -183,7 +185,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const SizedBox(height: 24),
               PrimaryButton(
-                label: isLast ? 'Get started' : 'Next',
+                label: isLast ? tr('Get started') : tr('Next'),
                 onPressed: () {
                   if (isLast) {
                     _finish();

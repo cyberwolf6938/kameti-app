@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 
 /// Admin drags members into the order they receive the committee.
@@ -29,14 +31,13 @@ class _PayoutOrderScreenState extends State<PayoutOrderScreen> {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Payout order')),
+      appBar: AppBar(title: Text(tr('Payout order'))),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Text(
-              'Member ko pakad kar upar ya neeche le jayein. Jo upar hai use '
-              'committee pehle milegi.',
+              tr('Drag members up or down. The member at the top gets the committee first.'),
               style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
             ),
           ),
@@ -65,7 +66,7 @@ class _PayoutOrderScreenState extends State<PayoutOrderScreen> {
                       ),
                     ),
                     title: Text(m.name),
-                    subtitle: Text('Gets ${c.cycleLabels[i]}'),
+                    subtitle: Text(tr('Gets {label}', {'label': c.cycleLabels[i]})),
                     trailing: ReorderableDragStartListener(
                       index: i,
                       child: const Icon(Icons.drag_handle_rounded),
@@ -84,7 +85,7 @@ class _PayoutOrderScreenState extends State<PayoutOrderScreen> {
                   AppStore.instance.setPayoutOrder(c.id, _order);
                   Navigator.pop(context);
                 },
-                child: const Text('Save order'),
+                child: Text(tr('Save order')),
               ),
             ),
           ),

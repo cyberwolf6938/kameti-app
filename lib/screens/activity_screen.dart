@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 
 class ActivityScreen extends StatelessWidget {
@@ -14,7 +16,7 @@ class ActivityScreen extends StatelessWidget {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(title: Text(tr('Activity'))),
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
@@ -22,7 +24,7 @@ class ActivityScreen extends StatelessWidget {
           if (entries.isEmpty) {
             return Center(
               child: Text(
-                'No activity yet',
+                tr('No activity yet'),
                 style: theme.textTheme.bodyMedium?.copyWith(color: cs.outline),
               ),
             );
@@ -48,7 +50,7 @@ class ActivityScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.text, style: theme.textTheme.bodyLarge),
+                          Text(e.display, style: theme.textTheme.bodyLarge),
                           const SizedBox(height: 4),
                           Text(
                             e.time,

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
 import '../models/models.dart';
 
 /// In-memory store that drives the UI. Each method marks the spot where the
@@ -75,8 +76,8 @@ class AppStore extends ChangeNotifier {
     }
     _log(
       id,
-      '$currentUserName marked ${c.members[member].name} · '
-      '${c.cycleLabels[cycle]} as ${state.label}',
+      '{by} marked {name} · {label} as {state}',
+      {'by': currentUserName, 'name': c.members[member].name, 'label': c.cycleLabels[cycle], '@state': state.name},
     );
     notifyListeners();
   }
@@ -103,8 +104,8 @@ class AppStore extends ChangeNotifier {
     c.payments[member][cycle] = state;
     _log(
       id,
-      '$currentUserName marked ${c.members[member].name} · '
-      '${c.cycleLabels[cycle]}: $k of $n paid',
+      '{by} marked {name} · {label}: {k} of {n} paid',
+      {'by': currentUserName, 'name': c.members[member].name, 'label': c.cycleLabels[cycle], 'k': k, 'n': n},
     );
     notifyListeners();
   }
@@ -120,7 +121,7 @@ class AppStore extends ChangeNotifier {
     c.payoutOrder
       ..clear()
       ..addAll(order);
-    _log(id, 'Payout order changed by $currentUserName');
+    _log(id, 'Payout order changed by {by}', {'by': currentUserName});
     notifyListeners();
   }
 
@@ -147,7 +148,8 @@ class AppStore extends ChangeNotifier {
     final cycle = c.payoutOrder.length - 1;
     _log(
       id,
-      'Spin: ${c.members[winner].name} receives ${c.cycleLabels[cycle]} payout',
+      'Spin: {name} receives {label} payout',
+      {'name': c.members[winner].name, 'label': c.cycleLabels[cycle]},
     );
     notifyListeners();
     return winner;
@@ -164,7 +166,7 @@ class AppStore extends ChangeNotifier {
       ..clear()
       ..add(0)
       ..addAll(rest);
-    _log(id, 'Full draw completed by $currentUserName');
+    _log(id, 'Full draw completed by {by}', {'by': currentUserName});
     notifyListeners();
     return true;
   }
@@ -200,8 +202,10 @@ class AppStore extends ChangeNotifier {
         .join();
     _log(
       id,
-      '${access == Access.write ? 'One-time write' : 'Read'} link created for '
-      '${c.members[member].name}',
+      access == Access.write
+          ? 'One-time write link created for {name}'
+          : 'Read link created for {name}',
+      {'name': c.members[member].name},
     );
     notifyListeners();
     return 'https://kameti.app/join/$token';
@@ -211,7 +215,7 @@ class AppStore extends ChangeNotifier {
     final c = findById(id);
     if (c == null || !c.isAdmin) return;
     c.members[member].access = access;
-    _log(id, '${c.members[member].name} access set to ${access.name}');
+    _log(id, '{name} access set to {access}', {'name': c.members[member].name, '@access': access == Access.write ? 'Write' : 'Read'});
     notifyListeners();
   }
 
@@ -247,7 +251,7 @@ class AppStore extends ChangeNotifier {
       drawn: 1,
     );
     committees.insert(0, c);
-    _log(c.id, 'Committee created by $currentUserName');
+    _log(c.id, 'Committee created by {by}', {'by': currentUserName});
     notifyListeners();
     return c;
   }
@@ -260,7 +264,14 @@ class AppStore extends ChangeNotifier {
     final old = c.members[member].name;
     if (old == n) return;
     c.members[member].name = n;
-    _log(id, '$old renamed to $n');
+    _log(id, '{old} renamed to {new}', {'old': old, 'new': n});
+    notifyListeners();
+  }
+
+  AppLanguage language = AppLanguage.en;
+
+  void setLanguage(AppLanguage l) {
+    language = l;
     notifyListeners();
   }
 
@@ -276,7 +287,7 @@ class AppStore extends ChangeNotifier {
     final c = findById(id);
     if (c == null || !c.isAdmin || name.trim().isEmpty) return;
     c.name = name.trim();
-    _log(id, 'Committee renamed to ${c.name}');
+    _log(id, 'Committee renamed to {name}', {'name': c.name});
     notifyListeners();
   }
 
@@ -292,7 +303,7 @@ class AppStore extends ChangeNotifier {
     final c = findById(id);
     if (c == null || !c.isAdmin) return;
     c.ended = true;
-    _log(id, 'Committee ended by $currentUserName');
+    _log(id, 'Committee ended by {by}', {'by': currentUserName});
     notifyListeners();
   }
 
@@ -312,8 +323,10 @@ class AppStore extends ChangeNotifier {
 
   // -------------------------------------------------------------- Internals
 
-  void _log(String id, String text) {
-    activityOf(id).insert(0, ActivityEntry(time: _clock(), text: text));
+  /// [text] is an English template; [args] fill its {placeholders}. An
+  /// arg whose key starts with @ is itself translated. Translated on screen.
+  void _log(String id, String text, [Map<String, Object> args = const {}]) {
+    activityOf(id).insert(0, ActivityEntry(time: _clock(), text: text, args: args));
   }
 
   String _clock() {
@@ -467,15 +480,18 @@ class AppStore extends ChangeNotifier {
     _activity['gulberg'] = [
       const ActivityEntry(
         time: '15 Dec 10:05',
-        text: 'Tariq Mahmood marked Bilal Ahmed · Jan as Paid',
+        text: '{by} marked {name} · {label} as {state}',
+        args: {'by': 'Tariq Mahmood', 'name': 'Bilal Ahmed', 'label': 'Jan', '@state': 'paid'},
       ),
       const ActivityEntry(
         time: '14 Dec 18:40',
-        text: 'Usman Ghani · Dec marked Overdue',
+        text: '{name} · {label} marked {state}',
+        args: {'name': 'Usman Ghani', 'label': 'Dec', '@state': 'overdue'},
       ),
       const ActivityEntry(
         time: '01 Dec 09:00',
-        text: 'Committee created by Tariq Mahmood',
+        text: 'Committee created by {by}',
+        args: {'by': 'Tariq Mahmood'},
       ),
     ];
   }

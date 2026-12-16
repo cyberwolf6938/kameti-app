@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
@@ -30,7 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _sendCode() async {
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 10) {
-      setState(() => _error = 'Enter a valid mobile number');
+      setState(() => _error = tr('Enter a valid mobile number'));
       return;
     }
     setState(() {
@@ -47,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _verify() async {
     if (_otp.text.trim().length != 6) {
-      setState(() => _error = 'Enter the 6-digit code');
+      setState(() => _error = tr('Enter the 6-digit code'));
       return;
     }
     setState(() => _busy = true);
@@ -99,14 +101,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Center(child: KametiLogo(size: 76)),
                 const SizedBox(height: 16),
                 Text(
-                  'Kameti',
+                  tr('Kameti'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.displaySmall?.copyWith(color: Colors.white),
                 ),
                 const SizedBox(height: 4),
                 Center(
-                  child: UrduText(
-                    'کمیٹی کا حساب، اب آسان',
+                  child: Text(
+                    tr('Committee accounts made simple'),
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 16),
                   ),
                 ),
@@ -129,14 +131,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        _codeSent ? 'Code darj karein' : 'Login karein',
+                        _codeSent ? tr('Enter the code') : tr('Log in'),
                         style: theme.textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _codeSent
-                            ? '+92 ${_phone.text} par 6 digit code bheja gaya hai'
-                            : 'Apne mobile number se apni committees dekhein.',
+                            ? tr('We sent a 6-digit code to +92 {phone}', {'phone': _phone.text})
+                            : tr('Sign in with your mobile number to see your committees.'),
                         style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 22),
@@ -145,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _phone,
                           keyboardType: TextInputType.phone,
                           decoration: InputDecoration(
-                            labelText: 'Mobile number',
+                            labelText: tr('Mobile number'),
                             hintText: '300 1234567',
                             prefixIcon: Padding(
                               padding: const EdgeInsets.only(left: 14, right: 8),
@@ -179,8 +181,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 18),
                       PrimaryButton(
                         label: _busy
-                            ? 'Please wait…'
-                            : (_codeSent ? 'Verify karein' : 'Code bhejein'),
+                            ? tr('Please wait…')
+                            : (_codeSent ? tr('Verify') : tr('Send code')),
                         icon: _codeSent ? Icons.verified_rounded : Icons.sms_rounded,
                         onPressed: _busy ? null : (_codeSent ? _verify : _sendCode),
                       ),
@@ -190,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _codeSent = false;
                             _otp.clear();
                           }),
-                          child: const Text('Number badlein'),
+                          child: Text(tr('Change number')),
                         ),
                       if (!_codeSent) ...[
                         const SizedBox(height: 16),
@@ -199,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Expanded(child: Divider()),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 10),
-                              child: Text('ya', style: theme.textTheme.bodySmall),
+                              child: Text(tr('or'), style: theme.textTheme.bodySmall),
                             ),
                             const Expanded(child: Divider()),
                           ],
@@ -215,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: cs.primary,
                             ),
                           ),
-                          label: const Text('Google se continue karein'),
+                          label: Text(tr('Continue with Google')),
                         ),
                       ],
                     ],
@@ -228,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Icon(Icons.lock_rounded, size: 14, color: cs.outline),
                     const SizedBox(width: 6),
                     Text(
-                      'Test version: koi bhi 6 digit code chalega',
+                      tr('Test version: any 6-digit code works'),
                       style: theme.textTheme.bodySmall?.copyWith(color: cs.outline),
                     ),
                   ],

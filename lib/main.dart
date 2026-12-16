@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'l10n/strings.dart';
 
 import 'data/store.dart';
 import 'screens/splash_screen.dart';
@@ -25,6 +28,9 @@ class KametiApp extends StatelessWidget {
         theme: _light,
         darkTheme: _dark,
         themeMode: store.themeMode,
+        locale: store.language == AppLanguage.ur ? const Locale('ur') : const Locale('en'),
+        supportedLocales: const [Locale('en'), Locale('ur')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const SplashScreen(),
       ),
     );

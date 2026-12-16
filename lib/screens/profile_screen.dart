@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
@@ -21,7 +23,7 @@ class ProfileScreen extends StatelessWidget {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(tr('Profile'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -31,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
                 radius: 30,
                 backgroundColor: cs.primaryContainer,
                 child: Text(
-                  'TM',
+                  tr('TM'),
                   style: TextStyle(
                     color: cs.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
@@ -50,40 +52,59 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          Text('Theme', style: theme.textTheme.titleMedium),
+          Text(tr('Theme'), style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           ListenableBuilder(
             listenable: store,
             builder: (context, _) => SegmentedButton<ThemeMode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
-                ButtonSegment(value: ThemeMode.system, label: Text('Phone')),
+              segments: [
+                ButtonSegment(value: ThemeMode.light, label: Text(tr('Light')), icon: Icon(Icons.light_mode_outlined)),
+                ButtonSegment(value: ThemeMode.dark, label: Text(tr('Dark')), icon: Icon(Icons.dark_mode_outlined)),
+                ButtonSegment(value: ThemeMode.system, label: Text(tr('Phone'))),
               ],
               selected: {store.themeMode},
               onSelectionChanged: (s) => store.setThemeMode(s.first),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(tr('Language'), style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => SegmentedButton<AppLanguage>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: AppLanguage.en, label: Text('English')),
+                ButtonSegment(value: AppLanguage.ur, label: Text('اردو')),
+              ],
+              selected: {store.language},
+              onSelectionChanged: (s) {
+                store.setLanguage(s.first);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) rebuildAllWidgets(context);
+                });
+              },
             ),
           ),
           const SizedBox(height: 12),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy policy'),
+            title: Text(tr('Privacy policy')),
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Opens the hosted privacy policy URL')),
+              SnackBar(content: Text(tr('Opens the hosted privacy policy URL'))),
             ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.logout_rounded),
-            title: const Text('Log out'),
+            title: Text(tr('Log out')),
             onTap: () => _goToLogin(context),
           ),
           const Divider(height: 40),
           Text(
-            'Deleting your account removes your data from Kameti. Committees '
-            'you admin will be deleted too.',
+            tr('Deleting your account removes your data from Kameti. Committees you admin will be deleted too.'),
             style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -95,16 +116,16 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () async {
               final ok = await confirmAction(
                 context,
-                title: 'Delete account?',
-                body: 'This removes your account and all committees you admin. This cannot be undone.',
-                action: 'Delete account',
+                title: tr('Delete account?'),
+                body: tr('This removes your account and all committees you admin. This cannot be undone.'),
+                action: tr('Delete account'),
                 destructive: true,
               );
               if (!ok || !context.mounted) return;
               store.deleteAccount();
               _goToLogin(context);
             },
-            child: const Text('Delete account'),
+            child: Text(tr('Delete account')),
           ),
         ],
       ),

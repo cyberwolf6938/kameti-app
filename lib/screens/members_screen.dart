@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 import '../data/store.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
@@ -27,7 +29,7 @@ class MembersScreen extends StatelessWidget {
           children: [
             if (c.isAdmin && !c.ended)
               PrimaryButton(
-                label: 'Invite member',
+                label: tr('Invite member'),
                 icon: Icons.link_rounded,
                 onPressed: () => showInviteSheet(context, c),
               ),
@@ -39,7 +41,7 @@ class MembersScreen extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             Text(
-              'Members can view the whole sheet. Edit access is given by the admin only.',
+              tr('Members can view the whole sheet. Edit access is given by the admin only.'),
               style: theme.textTheme.bodySmall?.copyWith(color: cs.outline),
             ),
           ],
@@ -64,8 +66,8 @@ class _MemberTile extends StatelessWidget {
 
     final cycle = c.payoutOrder.indexOf(index);
     final payoutText = cycle < 0
-        ? 'Payout not drawn yet'
-        : 'Payout: ${c.cycleLabels[cycle]} (cycle ${cycle + 1})';
+        ? tr('Payout not drawn yet')
+        : tr('Payout: {label} (cycle {n})', {'label': c.cycleLabels[cycle], 'n': cycle + 1});
 
     return KametiCard(
       child: Row(
@@ -101,13 +103,13 @@ class _MemberTile extends StatelessWidget {
             _AccessTag(access: m.access),
           if (c.isAdmin && !c.ended)
             IconButton(
-              tooltip: 'Edit name',
+              tooltip: tr('Edit name'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => showRenameMemberDialog(context, c, index),
             ),
           if (c.isAdmin && !m.isAdmin && !c.ended)
             IconButton(
-              tooltip: 'Invite or change access',
+              tooltip: tr('Invite or change access'),
               icon: const Icon(Icons.share_outlined),
               onPressed: () => showInviteSheet(context, c, memberIndex: index),
             ),
@@ -133,7 +135,7 @@ class _AccessTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        isWrite ? 'Write' : 'Read',
+        isWrite ? tr('Write') : tr('Read'),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
