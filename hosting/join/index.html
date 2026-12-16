@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a committee · Kameti</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <div class="brand"><img src="/logo.png" alt=""><strong>Kameti</strong></div>
+    <h1>You are invited to a committee</h1>
+    <p class="muted">If Kameti is installed, this link opens it. If you see this page instead:</p>
+    <ol>
+      <li>Install the Kameti app and log in.</li>
+      <li>Tap the <strong>Join</strong> icon at the top of the home screen.</li>
+      <li>Paste this link: <code id="link"></code></li>
+    </ol>
+    <p><a class="btn" href="#" id="copy">Copy link</a></p>
+    <hr>
+    <div dir="rtl">
+      <h2>آپ کو کمیٹی میں شامل ہونے کی دعوت ملی ہے</h2>
+      <p>کمیٹی ایپ انسٹال کریں، لاگ ان کریں، اوپر "شامل ہوں" کا نشان دبائیں اور یہ لنک پیسٹ کریں۔</p>
+    </div>
+  </div>
+</main>
+<script>
+  var link = location.href.split('#')[0];
+  document.getElementById('link').textContent = link;
+  document.getElementById('copy').addEventListener('click', function (e) {
+    e.preventDefault();
+    navigator.clipboard.writeText(link).then(function () {
+      e.target.textContent = 'Copied';
+    });
+  });
+</script>
+</body>
+</html>

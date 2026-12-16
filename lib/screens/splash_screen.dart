@@ -4,6 +4,8 @@ import '../l10n/strings.dart';
 
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../data/store.dart';
+import 'home_screen.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -19,8 +21,11 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     Future<void>.delayed(Duration(milliseconds: 1600), () {
       if (!mounted) return;
+      // Already signed in: straight to the dashboard.
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => OnboardingScreen()),
+        MaterialPageRoute(
+          builder: (_) => AppStore.instance.signedIn ? const HomeScreen() : OnboardingScreen(),
+        ),
       );
     });
   }

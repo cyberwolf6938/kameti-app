@@ -50,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final active = all.where((c) => !c.ended).toList();
             final myIndex = {
               for (final c in active)
-                c.id: c.members.indexWhere((m) => m.name == store.currentUserName),
+                c.id: c.myIndex,
             };
             var dueNow = 0;
             for (final c in active) {
@@ -86,6 +86,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: tr('Join a committee'),
+                      icon: Icon(Icons.group_add_rounded, color: cs.primary),
+                      onPressed: () => showJoinDialog(context),
                     ),
                     InkWell(
                       customBorder: const CircleBorder(),
@@ -392,5 +397,42 @@ class _EmptyState extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Asks for an invite link (or code) and joins that committee.
+Future<void> showJoinDialog(BuildContext context) async {
+  final controller = TextEditingController();
+  final link = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr('Join a committee')),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: tr('Paste the invite link'),
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(tr('Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, controller.text),
+          child: Text(tr('Join')),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (link == null || link.trim().isEmpty) return;
+  try {
+    final name = await AppStore.instance.joinWithLink(link);
+    AppStore.showMessage('You joined {name}', {'name': name});
+  } catch (e) {
+    AppStore.reportError(e);
   }
 }

@@ -49,13 +49,30 @@ class _InviteSheetState extends State<_InviteSheet> {
     return i < 0 ? 0 : i;
   }
 
-  void _generate() {
-    final link = AppStore.instance.createInviteLink(
-      widget.committee.id,
-      _member,
-      _access,
-    );
-    setState(() => _link = link);
+  bool _busy = false;
+
+  Future<void> _generate() async {
+    setState(() => _busy = true);
+    try {
+      final link = await AppStore.instance.createInviteLink(
+        widget.committee.id,
+        _member,
+        _access,
+      );
+      if (!mounted) return;
+      if (link.isEmpty) {
+        // The member has joined already: only their access changed.
+        Navigator.of(context).pop();
+        AppStore.showMessage('{name} has joined already. Access updated.',
+            {'name': widget.committee.members[_member].name});
+        return;
+      }
+      setState(() => _link = link);
+    } catch (e) {
+      AppStore.reportError(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -121,7 +138,7 @@ class _InviteSheetState extends State<_InviteSheet> {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: _generate,
+              onPressed: _busy ? null : _generate,
               icon: const Icon(Icons.link_rounded),
               label: Text(tr('Generate link')),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -150,6 +167,11 @@ class _InviteSheetState extends State<_InviteSheet> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                tr('Send this link to the member. They tap it, or open Kameti, tap Join and paste it. The link works once.'),
+                style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
           ],

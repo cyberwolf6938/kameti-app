@@ -1,7 +1,34 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Firebase is switched on by putting the project's google-services.json in
+// this folder. Without it the app builds in demo mode (sample data).
+val googleServices = file("google-services.json")
+if (googleServices.exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+// Invite links open the app: https://<firebase project id>.web.app/join/...
+val firebaseProjectId: String =
+    if (googleServices.exists()) {
+        Regex("\"project_id\"\\s*:\\s*\"([^\"]+)\"")
+            .find(googleServices.readText())?.groupValues?.get(1) ?: "kameti-demo"
+    } else {
+        "kameti-demo"
+    }
+
+// Release signing key, kept out of git: android/key.properties with
+// storeFile, storePassword, keyAlias, keyPassword. Google sign-in needs the
+// key's SHA-1 added in Firebase, so the key must stay the same for every
+// build.
+val keyProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -27,13 +54,28 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["inviteHost"] = "$firebaseProjectId.web.app"
+    }
+
+    signingConfigs {
+        if (keyProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keyProperties.isNotEmpty()) {
+                signingConfigs.getByName("release")
+            } else {
+                // No key.properties: debug keys, fine for trying the app.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

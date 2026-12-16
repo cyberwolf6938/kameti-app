@@ -9,9 +9,9 @@ import '../models/models.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 
-/// Live draw. The result is decided in the store first, and the wheel only
-/// reveals it. In production the decision comes from a Cloud Function so
-/// nobody (including the admin) can pick the result on their device.
+/// Live draw. The result is decided in the store first (a secure random
+/// draw saved to Firestore), and the wheel only reveals it. Members watching
+/// on their own phones see the same spin replayed when the result arrives.
 ///
 /// Until the wheel stops, the new name stays hidden in the draw order.
 class LiveDrawScreen extends StatefulWidget {
@@ -47,7 +47,17 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
   int? _lastWinner;
   int? _lastCycle;
 
-  bool get _busy => _spin.isAnimating || _queue.isNotEmpty;
+  bool get _busy => _calling || _spin.isAnimating || _queue.isNotEmpty;
+
+  /// Waiting for the draw to be saved.
+  bool _calling = false;
+
+  /// The last draw (Committee.lastDrawSeq) already shown on this screen.
+  int _seenSeq = 0;
+
+  /// Draws started here whose result has not come back from Firestore yet;
+  /// they are animated already and must not be replayed.
+  int _ownDraws = 0;
 
   /// Pending (cycle, winner) reveals for "draw all".
   final List<(int, int)> _queue = [];
@@ -56,12 +66,17 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
   void initState() {
     super.initState();
     final c = AppStore.instance.findById(widget.committeeId);
-    if (c != null) _pool = _remaining(c);
+    if (c != null) {
+      _pool = _remaining(c);
+      _seenSeq = c.lastDrawSeq;
+    }
     _spin.addListener(() => setState(() {}));
+    AppStore.instance.setWatching(widget.committeeId, true);
   }
 
   @override
   void dispose() {
+    AppStore.instance.setWatching(widget.committeeId, false);
     _spin.dispose();
     _burst.dispose();
     super.dispose();
@@ -113,12 +128,29 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
     final pool = _remaining(c);
     final cycle = c.payoutOrder.length;
     setState(() {
+      _calling = true;
       _pool = pool;
       _visibleUpTo = cycle;
       _lastWinner = null;
     });
-    final winner = AppStore.instance.spinNextCycle(c.id);
-    if (winner < 0) return;
+    _ownDraws++;
+    final winner = await AppStore.instance.spinNextCycle(c.id);
+    if (!mounted) return;
+    setState(() => _calling = false);
+    if (winner < 0) {
+      _ownDraws--;
+      setState(() => _visibleUpTo = null);
+      return;
+    }
+    await _playSpin(c, cycle, winner, pool);
+  }
+
+  Future<void> _playSpin(Committee c, int cycle, int winner, List<int> pool) async {
+    setState(() {
+      _pool = pool;
+      _visibleUpTo = cycle;
+      _lastWinner = null;
+    });
     if (pool.length > 1) {
       await _spinTo(winner, const Duration(milliseconds: 5200), 6);
     }
@@ -131,13 +163,42 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
     if (_busy) return;
     final start = c.payoutOrder.isEmpty ? 0 : 1;
     setState(() {
+      _calling = true;
       _visibleUpTo = start;
       _lastWinner = null;
     });
-    if (!AppStore.instance.drawAll(c.id)) {
-      setState(() => _visibleUpTo = null);
+    _ownDraws++;
+    final ok = await AppStore.instance.drawAll(c.id);
+    if (!mounted) return;
+    if (!ok) {
+      _ownDraws--;
+      setState(() {
+        _calling = false;
+        _visibleUpTo = null;
+      });
       return;
     }
+    // The saved order arrives from Firestore a moment later.
+    final drawn = await _waitFor((x) => x.fullyDrawn);
+    if (!mounted) return;
+    setState(() => _calling = false);
+    if (drawn != null) await _playAll(drawn, start);
+  }
+
+  Future<Committee?> _waitFor(bool Function(Committee) ready) async {
+    for (var i = 0; i < 100; i++) {
+      final c = AppStore.instance.findById(widget.committeeId);
+      if (c != null && ready(c)) return c;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return null;
+  }
+
+  Future<void> _playAll(Committee c, int start) async {
+    setState(() {
+      _visibleUpTo = start;
+      _lastWinner = null;
+    });
     for (var k = start; k < c.payoutOrder.length; k++) {
       _queue.add((k, c.payoutOrder[k]));
     }
@@ -159,6 +220,32 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
     if (mounted) setState(() => _visibleUpTo = null);
   }
 
+  /// A draw made on another phone (the admin's): replay it here.
+  void _checkForNewDraw(Committee c) {
+    if (c.lastDrawSeq <= _seenSeq) return;
+    _seenSeq = c.lastDrawSeq;
+    if (_ownDraws > 0) {
+      _ownDraws--;
+      return;
+    }
+    if (_busy) return;
+    final start = c.lastDrawStart;
+    if (start < 0 || start >= c.payoutOrder.length) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (c.lastDrawKind == 'all') {
+        _playAll(c, start);
+      } else {
+        final before = c.payoutOrder.take(start).toSet();
+        final pool = [
+          for (var i = 0; i < c.members.length; i++)
+            if (!before.contains(i)) i,
+        ];
+        _playSpin(c, start, c.payoutOrder[start], pool);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
@@ -172,6 +259,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
         builder: (context, _) {
           final c = store.findById(widget.committeeId);
           if (c == null) return const SizedBox.shrink();
+          _checkForNewDraw(c);
 
           final shown = _visibleUpTo ?? c.payoutOrder.length;
           final canDraw = c.isAdmin && !c.ended && !c.fullyDrawn;
@@ -194,7 +282,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
                 ],
               ),
               const SizedBox(height: 8),
-              PresenceStrip(committee: c, label: tr('watching')),
+              PresenceStrip(committee: c, label: tr('watching'), watching: true),
               const SizedBox(height: 12),
               _WheelStage(
                 committee: c,
