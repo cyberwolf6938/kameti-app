@@ -6,6 +6,21 @@ extension FrequencyLabel on Frequency {
         Frequency.weekly => 'Weekly',
         Frequency.monthly => 'Monthly',
       };
+
+  /// How many payments of this frequency fall in one payout cycle of [payout].
+  /// A month is counted as 30 days and 4 weeks.
+  int perCycle(Frequency payout) => switch ((this, payout)) {
+        (Frequency.daily, Frequency.weekly) => 7,
+        (Frequency.daily, Frequency.monthly) => 30,
+        (Frequency.weekly, Frequency.monthly) => 4,
+        _ => 1,
+      };
+
+  String get unit => switch (this) {
+        Frequency.daily => 'din',
+        Frequency.weekly => 'hafte',
+        Frequency.monthly => 'mahine',
+      };
 }
 
 enum PayState { paid, pending, overdue, upcoming }
@@ -49,6 +64,7 @@ class Committee {
     required this.name,
     required this.amountPerMember,
     required this.frequency,
+    Frequency? payFrequency,
     required this.cycleLabels,
     required this.members,
     required this.myRole,
@@ -57,12 +73,33 @@ class Committee {
     this.currentCycle = 0,
     this.membersCanChat = false,
     this.ended = false,
-  });
+  })  : payFrequency = payFrequency ?? frequency,
+        paidCount = [
+          for (final row in payments)
+            [for (final s in row) s == PayState.paid ? 1 : 0],
+        ] {
+    final n = installments;
+    for (var m = 0; m < paidCount.length; m++) {
+      for (var k = 0; k < paidCount[m].length; k++) {
+        paidCount[m][k] *= n;
+      }
+    }
+  }
 
   final String id;
   String name;
+  /// Amount of one payment (daily, weekly or monthly, see [payFrequency]).
   final int amountPerMember;
+
+  /// How often the committee opens: one payout per cycle.
   final Frequency frequency;
+
+  /// How often members pay. Never slower than [frequency].
+  final Frequency payFrequency;
+
+  /// paidCount[member][cycle] = payments made in that cycle, out of
+  /// [installments].
+  final List<List<int>> paidCount;
   final List<String> cycleLabels;
   final List<Member> members;
   final CommitteeRole myRole;
@@ -72,6 +109,8 @@ class Committee {
 
   /// payoutOrder[cycle] = member index who receives that cycle's pot.
   /// Only the cycles drawn so far are present.
+  ///
+  /// The admin can reorder it by hand, which fills in every position.
   final List<int> payoutOrder;
 
   int currentCycle;
@@ -79,7 +118,24 @@ class Committee {
   bool ended;
 
   bool get isAdmin => myRole == CommitteeRole.admin;
-  int get pot => amountPerMember * members.length;
+  int get installments => payFrequency.perCycle(frequency);
+  int get perMemberPerCycle => amountPerMember * installments;
+  int get pot => perMemberPerCycle * members.length;
+
+  /// e.g. "Daily · opens monthly".
+  String get scheduleLabel => payFrequency == frequency
+      ? frequency.label
+      : '${payFrequency.label} · opens ${frequency.label.toLowerCase()}';
+
+  /// Members in payout order: drawn positions first, the rest after.
+  List<int> get rowOrder {
+    final seen = payoutOrder.toSet();
+    return [
+      ...payoutOrder,
+      for (var i = 0; i < members.length; i++)
+        if (!seen.contains(i)) i,
+    ];
+  }
   int get cycles => cycleLabels.length;
   bool get fullyDrawn => payoutOrder.length >= members.length;
 

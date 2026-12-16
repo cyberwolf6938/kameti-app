@@ -4,6 +4,7 @@ import '../data/store.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
+import 'payout_order_screen.dart';
 
 /// The shared sheet. Members see everything (read-only). Admin taps a cell
 /// to change its payment state.
@@ -54,6 +55,31 @@ class CommitteeSheetScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const _Legend(),
             const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    c.installments > 1
+                        ? '${formatRs(c.amountPerMember)} ${c.payFrequency.label.toLowerCase()} · '
+                            '${c.installments} payments per ${c.frequency == Frequency.weekly ? 'week' : 'month'}'
+                        : 'Rows are in payout order',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+                if (canEdit)
+                  TextButton.icon(
+                    icon: const Icon(Icons.swap_vert_rounded),
+                    label: const Text('Payout order'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PayoutOrderScreen(committeeId: c.id),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
             _Grid(committee: c, canEdit: canEdit),
           ],
         );
@@ -142,6 +168,7 @@ class _Grid extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = committee;
     final cs = Theme.of(context).colorScheme;
+    final order = c.rowOrder;
 
     return Container(
       decoration: BoxDecoration(
@@ -156,14 +183,15 @@ class _Grid extends StatelessWidget {
           Column(
             children: [
               _NameHeader(width: _nameW, height: _headH),
-              for (var m = 0; m < c.members.length; m++)
+              for (var r = 0; r < order.length; r++)
                 InkWell(
                   onTap: c.isAdmin && !c.ended
-                      ? () => showRenameMemberDialog(context, c, m)
+                      ? () => showRenameMemberDialog(context, c, order[r])
                       : null,
                   child: _NameCell(
-                    member: c.members[m],
-                    index: m,
+                    member: c.members[order[r]],
+                    index: r,
+                    payout: r < c.payoutOrder.length ? c.cycleLabels[r] : null,
                     width: _nameW,
                     height: _rowH,
                   ),
@@ -187,7 +215,7 @@ class _Grid extends StatelessWidget {
                         ),
                     ],
                   ),
-                  for (var m = 0; m < c.members.length; m++)
+                  for (final m in order)
                     Row(
                       children: [
                         for (var k = 0; k < c.cycles; k++)
@@ -239,12 +267,14 @@ class _NameCell extends StatelessWidget {
   const _NameCell({
     required this.member,
     required this.index,
+    required this.payout,
     required this.width,
     required this.height,
   });
 
   final Member member;
   final int index;
+  final String? payout;
   final double width;
   final double height;
 
@@ -267,11 +297,21 @@ class _NameCell extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              member.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  payout == null ? 'Not drawn' : 'Gets $payout',
+                  style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ],
             ),
           ),
           if (member.isAdmin) Icon(Icons.star_rounded, size: 16, color: cs.tertiary),
@@ -352,6 +392,10 @@ class _PayCell extends StatelessWidget {
     final state = committee.payments[member][cycle];
     final v = payVisual(context, state);
     final isCurrent = cycle == committee.currentCycle;
+    final n = committee.installments;
+    final count = committee.paidCount[member][cycle];
+    final showCount = n > 1 && state != PayState.paid && count > 0;
+    final receives = committee.winnerOf(cycle) == member;
 
     return Container(
       width: width,
@@ -360,17 +404,36 @@ class _PayCell extends StatelessWidget {
         color: isCurrent ? cs.primaryContainer.withOpacity(0.12) : null,
         border: Border(top: BorderSide(color: cs.outlineVariant.withOpacity(0.4))),
       ),
-      child: Center(
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => _onTap(context),
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: v.bg, shape: BoxShape.circle),
-            child: Icon(v.icon, size: 18, color: v.fg),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => _onTap(context),
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: v.bg,
+                shape: BoxShape.circle,
+                border: receives ? Border.all(color: cs.tertiary, width: 2) : null,
+              ),
+              child: showCount
+                  ? Text(
+                      '$count/$n',
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: v.fg),
+                    )
+                  : Icon(v.icon, size: 18, color: v.fg),
+            ),
           ),
-        ),
+          if (receives)
+            Positioned(
+              top: 6,
+              right: 10,
+              child: Icon(Icons.emoji_events_rounded, size: 14, color: cs.tertiary),
+            ),
+        ],
       ),
     );
   }
@@ -386,6 +449,11 @@ class _PayCell extends StatelessWidget {
           ),
         ),
       );
+      return;
+    }
+
+    if (committee.installments > 1) {
+      await _editCount(context);
       return;
     }
 
@@ -417,6 +485,88 @@ class _PayCell extends StatelessWidget {
 
     if (picked != null) {
       AppStore.instance.setPayment(committee.id, member, cycle, picked);
+    }
+  }
+
+  Future<void> _editCount(BuildContext context) async {
+    final c = committee;
+    final n = c.installments;
+    var count = c.paidCount[member][cycle];
+    var overdue = c.payments[member][cycle] == PayState.overdue;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final theme = Theme.of(ctx);
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${c.members[member].name} · ${c.cycleLabels[cycle]}',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${formatRs(c.amountPerMember)} ${c.payFrequency.label.toLowerCase()}, '
+                    '$n payments this ${c.frequency == Frequency.weekly ? 'week' : 'month'}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton.filledTonal(
+                        icon: const Icon(Icons.remove_rounded),
+                        onPressed: count > 0 ? () => setSheet(() => count--) : null,
+                      ),
+                      const SizedBox(width: 20),
+                      Column(
+                        children: [
+                          Text('$count / $n', style: theme.textTheme.headlineMedium),
+                          Text(
+                            '${formatRs(count * c.amountPerMember)} of ${formatRs(c.perMemberPerCycle)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 20),
+                      IconButton.filledTonal(
+                        icon: const Icon(Icons.add_rounded),
+                        onPressed: count < n ? () => setSheet(() => count++) : null,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => setSheet(() => count = n),
+                    child: const Text('All paid'),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Mark overdue'),
+                    value: overdue && count < n,
+                    onChanged: count < n ? (v) => setSheet(() => overdue = v) : null,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (saved == true) {
+      AppStore.instance.setPaidCount(c.id, member, cycle, count, overdue: overdue);
     }
   }
 }

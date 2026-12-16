@@ -107,7 +107,7 @@ class _CommitteeCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Cycle ${c.currentCycle + 1} of ${c.cycles} · '
-            'Next: ${c.cycleLabels[c.currentCycle]} · ${c.frequency.label}',
+            'Next: ${c.cycleLabels[c.currentCycle]} · ${c.scheduleLabel}',
             style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
           if (c.ended) ...[

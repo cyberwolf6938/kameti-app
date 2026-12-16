@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
-import '../models/models.dart';
 import '../utils/format.dart';
 import 'activity_screen.dart';
 import 'chat_screen.dart';
@@ -46,7 +45,7 @@ class _CommitteeHubState extends State<CommitteeHub> {
               children: [
                 Text(c.name, style: theme.textTheme.titleMedium),
                 Text(
-                  '${formatRs(c.pot)} · ${c.frequency.label}',
+                  '${formatRs(c.pot)} · ${c.scheduleLabel}',
                   style: theme.textTheme.bodySmall,
                 ),
               ],

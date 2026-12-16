@@ -17,7 +17,13 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
   final TextEditingController _members = TextEditingController(text: '10');
   final TextEditingController _amount = TextEditingController(text: '5000');
 
+  /// How often members pay.
   Frequency _frequency = Frequency.monthly;
+
+  /// How often the committee opens (payout).
+  Frequency _payout = Frequency.monthly;
+
+  int get _perCycle => _frequency.perCycle(_payout);
   late DateTime _start = DateTime(DateTime.now().year, DateTime.now().month + 1, 1);
 
   @override
@@ -57,7 +63,8 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
     AppStore.instance.createCommittee(
       name: _name.text.trim(),
       memberCount: _memberCount,
-      frequency: _frequency,
+      frequency: _payout,
+      payFrequency: _frequency,
       amount: _amountValue,
       startDate: _start,
     );
@@ -97,13 +104,29 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
               },
             ),
             const SizedBox(height: 20),
-            Text('Payment frequency', style: theme.textTheme.titleMedium),
+            Text('Committee kab khulegi (payout)', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             SegmentedButton<Frequency>(
               segments: const [
                 ButtonSegment(value: Frequency.daily, label: Text('Daily')),
                 ButtonSegment(value: Frequency.weekly, label: Text('Weekly')),
                 ButtonSegment(value: Frequency.monthly, label: Text('Monthly')),
+              ],
+              selected: {_payout},
+              onSelectionChanged: (s) => setState(() {
+                _payout = s.first;
+                // Members can't pay less often than the committee opens.
+                if (_frequency.index > _payout.index) _frequency = _payout;
+              }),
+            ),
+            const SizedBox(height: 20),
+            Text('Payment kitni baar', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 10),
+            SegmentedButton<Frequency>(
+              segments: [
+                for (final f in Frequency.values)
+                  if (f.index <= _payout.index)
+                    ButtonSegment(value: f, label: Text(f.label)),
               ],
               selected: {_frequency},
               onSelectionChanged: (s) => setState(() => _frequency = s.first),
@@ -112,8 +135,12 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
             TextFormField(
               controller: _amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Amount per member (Rs.)',
+              decoration: InputDecoration(
+                labelText: 'Har payment ki raqam (Rs.)',
+                helperText: _perCycle > 1
+                    ? '${_frequency.label} payment, $_perCycle payments per '
+                        '${_payout == Frequency.weekly ? 'week' : 'month'}'
+                    : null,
               ),
               validator: (v) {
                 final n = int.tryParse(v?.trim() ?? '');
@@ -147,12 +174,12 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Total pot per cycle',
+                          'Har ${_payout.unit} committee',
                           style: TextStyle(color: cs.onPrimaryContainer),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          formatRs(_amountValue * _memberCount),
+                          formatRs(_amountValue * _perCycle * _memberCount),
                           style: theme.textTheme.headlineMedium?.copyWith(
                             color: cs.onPrimaryContainer,
                           ),
@@ -161,7 +188,9 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
                     ),
                   ),
                   Text(
-                    '$_memberCount × ${formatRs(_amountValue)}',
+                    _perCycle > 1
+                        ? '$_memberCount × $_perCycle × ${formatRs(_amountValue)}'
+                        : '$_memberCount × ${formatRs(_amountValue)}',
                     style: TextStyle(color: cs.onPrimaryContainer),
                   ),
                 ],

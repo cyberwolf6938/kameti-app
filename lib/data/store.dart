@@ -44,11 +44,59 @@ class AppStore extends ChangeNotifier {
     final c = findById(id);
     if (c == null || !c.isAdmin || c.ended) return;
     c.payments[member][cycle] = state;
+    if (state == PayState.paid) {
+      c.paidCount[member][cycle] = c.installments;
+    } else if (c.paidCount[member][cycle] >= c.installments) {
+      c.paidCount[member][cycle] = 0;
+    }
     _log(
       id,
       '$currentUserName marked ${c.members[member].name} · '
       '${c.cycleLabels[cycle]} as ${state.label}',
     );
+    notifyListeners();
+  }
+
+  /// For committees paid several times per cycle (e.g. daily payments,
+  /// monthly payout): records how many payments were made in a cycle.
+  void setPaidCount(String id, int member, int cycle, int count,
+      {bool overdue = false}) {
+    final c = findById(id);
+    if (c == null || !c.isAdmin || c.ended) return;
+    final n = c.installments;
+    final k = count.clamp(0, n);
+    c.paidCount[member][cycle] = k;
+    final PayState state;
+    if (k >= n) {
+      state = PayState.paid;
+    } else if (overdue) {
+      state = PayState.overdue;
+    } else if (cycle <= c.currentCycle) {
+      state = PayState.pending;
+    } else {
+      state = PayState.upcoming;
+    }
+    c.payments[member][cycle] = state;
+    _log(
+      id,
+      '$currentUserName marked ${c.members[member].name} · '
+      '${c.cycleLabels[cycle]}: $k of $n paid',
+    );
+    notifyListeners();
+  }
+
+  /// Admin sets the whole payout order by hand.
+  void setPayoutOrder(String id, List<int> order) {
+    final c = findById(id);
+    if (c == null || !c.isAdmin || c.ended) return;
+    if (order.length != c.members.length ||
+        order.toSet().length != order.length) {
+      return;
+    }
+    c.payoutOrder
+      ..clear()
+      ..addAll(order);
+    _log(id, 'Payout order changed by $currentUserName');
     notifyListeners();
   }
 
@@ -149,6 +197,7 @@ class AppStore extends ChangeNotifier {
     required String name,
     required int memberCount,
     required Frequency frequency,
+    Frequency? payFrequency,
     required int amount,
     required DateTime startDate,
   }) {
@@ -166,6 +215,7 @@ class AppStore extends ChangeNotifier {
       name: name,
       amount: amount,
       frequency: frequency,
+      payFrequency: payFrequency,
       cycleLabels: labels,
       memberNames: names,
       role: CommitteeRole.admin,
@@ -266,6 +316,7 @@ class AppStore extends ChangeNotifier {
     required String name,
     required int amount,
     required Frequency frequency,
+    Frequency? payFrequency,
     required List<String> cycleLabels,
     required List<String> memberNames,
     required CommitteeRole role,
@@ -293,6 +344,7 @@ class AppStore extends ChangeNotifier {
       name: name,
       amountPerMember: amount,
       frequency: frequency,
+      payFrequency: payFrequency,
       cycleLabels: cycleLabels,
       members: members,
       myRole: role,
