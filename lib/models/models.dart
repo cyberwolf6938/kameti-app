@@ -31,7 +31,7 @@ class Member {
     this.access = Access.read,
   });
 
-  final String name;
+  String name;
   final bool isAdmin;
   Access access;
 

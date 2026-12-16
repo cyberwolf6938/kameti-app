@@ -125,7 +125,12 @@ class StatusColors {
 
 ThemeData buildKametiTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? _darkScheme : _lightScheme;
-  final base = GoogleFonts.plusJakartaSansTextTheme();
+  // Start from the text theme of this brightness and colour it from the
+  // scheme; the google_fonts default is the light (black) text theme, which
+  // made text invisible on dark backgrounds.
+  final base = GoogleFonts.plusJakartaSansTextTheme(
+    ThemeData(brightness: brightness, useMaterial3: true).textTheme,
+  ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
   final text = base.copyWith(
     displaySmall: GoogleFonts.spaceGrotesk(

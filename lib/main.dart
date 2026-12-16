@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/store.dart';
 import 'screens/splash_screen.dart';
 import 'theme/palette.dart';
 
@@ -7,18 +8,25 @@ void main() {
   runApp(const KametiApp());
 }
 
+final ThemeData _light = buildKametiTheme(Brightness.light);
+final ThemeData _dark = buildKametiTheme(Brightness.dark);
+
 class KametiApp extends StatelessWidget {
   const KametiApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Kameti',
-      debugShowCheckedModeBanner: false,
-      theme: buildKametiTheme(Brightness.light),
-      darkTheme: buildKametiTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      home: const SplashScreen(),
+    final store = AppStore.instance;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => MaterialApp(
+        title: 'Kameti',
+        debugShowCheckedModeBanner: false,
+        theme: _light,
+        darkTheme: _dark,
+        themeMode: store.themeMode,
+        home: const SplashScreen(),
+      ),
     );
   }
 }

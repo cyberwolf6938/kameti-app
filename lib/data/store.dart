@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 
@@ -176,6 +176,26 @@ class AppStore extends ChangeNotifier {
     _log(c.id, 'Committee created by $currentUserName');
     notifyListeners();
     return c;
+  }
+
+  void renameMember(String id, int member, String name) {
+    final c = findById(id);
+    final n = name.trim();
+    if (c == null || !c.isAdmin || n.isEmpty) return;
+    if (member < 0 || member >= c.members.length) return;
+    final old = c.members[member].name;
+    if (old == n) return;
+    c.members[member].name = n;
+    _log(id, '$old renamed to $n');
+    notifyListeners();
+  }
+
+  // Light by default, as in the design. Changed from Profile.
+  ThemeMode themeMode = ThemeMode.light;
+
+  void setThemeMode(ThemeMode mode) {
+    themeMode = mode;
+    notifyListeners();
   }
 
   void renameCommittee(String id, String name) {

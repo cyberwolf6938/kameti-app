@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../data/store.dart';
 import '../models/models.dart';
 import '../theme/palette.dart';
 
@@ -198,4 +199,43 @@ Future<bool> confirmAction(
     ),
   );
   return ok ?? false;
+}
+
+
+/// Lets the admin replace an auto-created name such as "Member 2".
+Future<void> showRenameMemberDialog(
+  BuildContext context,
+  Committee committee,
+  int index,
+) async {
+  final controller = TextEditingController(text: committee.members[index].name);
+  controller.selection =
+      TextSelection(baseOffset: 0, extentOffset: controller.text.length);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Member ka naam'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(hintText: 'e.g. Ahmed'),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, controller.text),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (name != null && name.trim().isNotEmpty) {
+    AppStore.instance.renameMember(committee.id, index, name);
+  }
 }

@@ -99,6 +99,12 @@ class _MemberTile extends StatelessWidget {
             RoleBadge(isAdmin: true)
           else
             _AccessTag(access: m.access),
+          if (c.isAdmin && !c.ended)
+            IconButton(
+              tooltip: 'Edit name',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => showRenameMemberDialog(context, c, index),
+            ),
           if (c.isAdmin && !m.isAdmin && !c.ended)
             IconButton(
               tooltip: 'Invite or change access',

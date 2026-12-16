@@ -157,11 +157,16 @@ class _Grid extends StatelessWidget {
             children: [
               _NameHeader(width: _nameW, height: _headH),
               for (var m = 0; m < c.members.length; m++)
-                _NameCell(
-                  member: c.members[m],
-                  index: m,
-                  width: _nameW,
-                  height: _rowH,
+                InkWell(
+                  onTap: c.isAdmin && !c.ended
+                      ? () => showRenameMemberDialog(context, c, m)
+                      : null,
+                  child: _NameCell(
+                    member: c.members[m],
+                    index: m,
+                    width: _nameW,
+                    height: _rowH,
+                  ),
                 ),
             ],
           ),

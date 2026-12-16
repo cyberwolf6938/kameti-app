@@ -50,6 +50,21 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
+          Text('Theme', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
+                ButtonSegment(value: ThemeMode.system, label: Text('Phone')),
+              ],
+              selected: {store.themeMode},
+              onSelectionChanged: (s) => store.setThemeMode(s.first),
+            ),
+          ),
+          const SizedBox(height: 12),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.privacy_tip_outlined),
