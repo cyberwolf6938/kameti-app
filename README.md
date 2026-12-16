@@ -1,26 +1,25 @@
 # Kameti (Android)
 
-Flutter UI for the kameti (rotating savings committee) manager, built from the
-Stitch export (light and dark). This version runs on in-memory mock data.
-Firebase, deep links, notifications and account deletion on the backend are
-not wired yet.
+Flutter app for the kameti (rotating savings committee) manager, built from the
+Stitch export (light and dark), with a free Firebase backend (Spark plan: no
+card, no Cloud Functions).
+
+- Built **with** `android/app/google-services.json`: real backend (Google
+  sign-in, Firestore, Realtime Database presence, invite links).
+- Built **without** it: demo mode with sample data, nothing saved.
+
+Setting up Firebase, step by step (Roman Urdu): [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
 
 ## Set up
 
-Flutter SDK 3.24 or newer is required (the code uses `ColorScheme` surface
-containers, `ListenableBuilder`, records and switch expressions).
-
 ```bash
-flutter create --platforms=android kameti_tmp
-cp -r kameti_app/lib kameti_app/pubspec.yaml kameti_app/analysis_options.yaml kameti_tmp/
-cd kameti_tmp
 flutter pub get
-flutter run
+flutter run            # demo mode unless android/app/google-services.json exists
 ```
 
-Copy the code into a freshly created project rather than running
-`flutter create` inside this folder, so the generated Android files are
-not mixed with the source.
+Release builds are signed with `android/key.properties` + the keystore it
+names (kept out of git). Without them the debug key is used, and Google
+sign-in will not work unless that key's SHA-1 is added in Firebase.
 
 ## Structure
 
@@ -29,12 +28,14 @@ lib/
   main.dart                  App entry, light/dark theme
   theme/palette.dart         Colours and text styles from the Stitch tokens
   models/models.dart         Committee, Member, PayState, Access, ...
-  data/store.dart            In-memory AppStore (replace with Firebase)
+  data/store.dart            AppStore interface used by every screen
+  data/firebase_store.dart   Firebase backend (Auth, Firestore, Realtime DB)
+  data/mock_store.dart       Demo mode: sample data in memory
   utils/format.dart          Rs. formatting (1,20,000), Urdu detection
   widgets/common.dart        Status chip, role badge, cards, buttons, dialogs
   screens/
     splash_screen.dart       Splash and 3-step onboarding
-    login_screen.dart        Phone OTP (mocked) and Google button
+    login_screen.dart        Google sign-in
     home_screen.dart         Committee list (admin / member)
     create_committee_screen  Name, members, frequency, amount, start date
     committee_hub.dart      Sheet / Chat / Members tabs
@@ -48,21 +49,27 @@ lib/
     profile_screen.dart      Account, logout, delete account
 ```
 
-## What is mocked
+## Backend
 
-| Area | Current | Real version |
-|---|---|---|
-| Login | Any 6 digits | Firebase Phone Auth or Google Sign-In |
-| Data | `AppStore` in memory | Firestore with security rules |
-| Draw | Result decided in the store | Cloud Function decides, stores result and commit hash |
-| Write link | Records the access level | Token consumed on first use (Cloud Function) |
-| Links | Fake `kameti.app/join/...` | App Links plus a deep link service |
-| Chat | Local list | Firestore stream, FCM notifications |
+| Area | How |
+|---|---|
+| Login | Google sign-in (Firebase Auth). SMS OTP needs a paid plan. |
+| Data | Firestore; `firestore.rules` allow only the admin to edit |
+| Draw | Secure random on the admin's phone in a transaction; rules accept only one new position (or a full order) |
+| Write link | Member is on `writers`; rules make the edit remove them |
+| Invite links | `invites/{token}` doc, single use, checked by rules; `https://<project>.web.app/join/<token>` opens the app (App Links) or can be pasted in Join |
+| Presence | Realtime Database `status/{uid}` with onDisconnect; `watching/{committee}` for the live draw |
+| Account deletion | In the app (Profile), plus `hosting/delete-account.html` for Play |
+| Push notifications | Not yet: needs a server (not on the free plan) |
+
+Other files: `firebase.json`, `database.rules.json`, `hosting/` (web pages),
+`rules-test/` (52 emulator tests for the rules), `.github/workflows/`
+(rules tests, and a manual "Deploy Firebase" for rules and hosting).
 
 ## Next steps
 
-1. Add Firebase (Auth, Firestore, Functions, Messaging) and replace `AppStore`.
-2. Enforce access in Firestore rules, not only in the UI.
-3. Build the one-time write token and the join flow.
-4. Add the account deletion path (required by Google Play for apps with accounts).
-5. Test on a real Android phone and check the sheet layout with 12+ members.
+1. Push notifications through a free worker (e.g. Cloudflare Workers) that
+   sends FCM messages.
+2. Play Store: AAB build, add Play's app-signing SHA-1/SHA-256 to Firebase
+   and to `hosting/.well-known/assetlinks.json`.
+3. Test on real phones with 12+ members.

@@ -1,0 +1,43 @@
+# Publishes the Firebase security rules and the web pages (invite links,
+# privacy policy, delete-account page). Free plan: no Cloud Functions.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   FIREBASE_PROJECT_ID      e.g. kameti-12345
+#   FIREBASE_SERVICE_ACCOUNT the JSON key from Firebase console >
+#                            Project settings > Service accounts
+# Run it from the Actions tab: "Deploy Firebase" > Run workflow.
+name: Deploy Firebase
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write service account key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$KEY" ]; then echo "FIREBASE_SERVICE_ACCOUNT secret is missing"; exit 1; fi
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.json"
+
+      - name: Deploy rules and hosting
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/key.json
+          PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          npx --yes firebase-tools@14 deploy \
+            --only firestore,database,hosting \
+            --project "$PROJECT" \
+            --non-interactive
+
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.json"

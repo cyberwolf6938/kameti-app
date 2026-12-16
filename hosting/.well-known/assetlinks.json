@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.kameti.kameti",
-      "sha256_cert_fingerprints": ["SHA256_OF_SIGNING_KEY"]
+      "sha256_cert_fingerprints": ["43:D2:77:1B:C5:D6:62:2F:B8:7A:E3:14:8B:CB:9A:4C:B5:1E:88:4F:FB:EA:73:46:EA:78:91:1F:3F:37:0E:0E"]
     }
   }
 ]

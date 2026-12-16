@@ -342,7 +342,8 @@ class FirebaseStore extends AppStore {
       me.onDisconnect().cancel();
       _watchSubs.remove(id)?.cancel();
       _watching.remove(id);
-      _rebuild();
+      // Called from a screen's dispose, when the widget tree is locked.
+      Future.microtask(_rebuild);
     }
   }
 
