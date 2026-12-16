@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/store.dart';
+import '../models/models.dart';
+
+/// Bottom sheet for creating a read or one-time write link for a member.
+Future<void> showInviteSheet(
+  BuildContext context,
+  Committee committee, {
+  int? memberIndex,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => _InviteSheet(
+      committee: committee,
+      initialMember: memberIndex,
+    ),
+  );
+}
+
+class _InviteSheet extends StatefulWidget {
+  const _InviteSheet({required this.committee, this.initialMember});
+
+  final Committee committee;
+  final int? initialMember;
+
+  @override
+  State<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends State<_InviteSheet> {
+  late int _member;
+  Access _access = Access.read;
+  String? _link;
+
+  @override
+  void initState() {
+    super.initState();
+    _member = widget.initialMember ?? _firstNonAdmin();
+  }
+
+  int _firstNonAdmin() {
+    final i = widget.committee.members.indexWhere((m) => !m.isAdmin);
+    return i < 0 ? 0 : i;
+  }
+
+  void _generate() {
+    final link = AppStore.instance.createInviteLink(
+      widget.committee.id,
+      _member,
+      _access,
+    );
+    setState(() => _link = link);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.committee;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isWrite = _access == Access.write;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Invite member', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<int>(
+              value: _member,
+              decoration: const InputDecoration(labelText: 'Member'),
+              items: [
+                for (var i = 0; i < c.members.length; i++)
+                  if (!c.members[i].isAdmin)
+                    DropdownMenuItem(value: i, child: Text(c.members[i].name)),
+              ],
+              onChanged: (v) => setState(() {
+                if (v != null) _member = v;
+                _link = null;
+              }),
+            ),
+            const SizedBox(height: 16),
+            SegmentedButton<Access>(
+              segments: const [
+                ButtonSegment(
+                  value: Access.read,
+                  icon: Icon(Icons.visibility_outlined),
+                  label: Text('Read'),
+                ),
+                ButtonSegment(
+                  value: Access.write,
+                  icon: Icon(Icons.edit_outlined),
+                  label: Text('Write'),
+                ),
+              ],
+              selected: {_access},
+              onSelectionChanged: (s) => setState(() {
+                _access = s.first;
+                _link = null;
+              }),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              isWrite
+                  ? 'One-time link: edit permission works once, then closes.'
+                  : 'Read link: the member can view the whole sheet.',
+              style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: _generate,
+              icon: const Icon(Icons.link_rounded),
+              label: const Text('Generate link'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+            if (_link != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: SelectableText(_link!)),
+                    IconButton(
+                      tooltip: 'Copy',
+                      icon: const Icon(Icons.copy_rounded),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: _link!));
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Link copied')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
