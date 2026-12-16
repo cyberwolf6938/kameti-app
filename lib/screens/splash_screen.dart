@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/palette.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
 
@@ -24,36 +25,38 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: cs.primary,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: cs.onPrimary,
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Icon(Icons.groups_rounded, size: 52, color: cs.primary),
+      body: Container(
+        decoration: const BoxDecoration(gradient: kBrandGradient),
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.7, end: 1),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutBack,
+            builder: (context, v, child) => Opacity(
+              opacity: ((v - 0.7) / 0.3).clamp(0.0, 1.0),
+              child: Transform.scale(scale: v, child: child),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Kameti',
-              style: Theme.of(context)
-                  .textTheme
-                  .displaySmall
-                  ?.copyWith(color: cs.onPrimary),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const KametiLogo(size: 110),
+                const SizedBox(height: 22),
+                Text(
+                  'Kameti',
+                  style: Theme.of(context)
+                      .textTheme
+                      .displaySmall
+                      ?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                UrduText(
+                  'کمیٹی، آسان حساب',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 18),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            UrduText(
-              'کمیٹی، آسان حساب',
-              style: TextStyle(color: cs.onPrimary.withOpacity(0.85), fontSize: 18),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -131,10 +134,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: 140,
                           height: 140,
                           decoration: BoxDecoration(
-                            color: cs.primaryContainer,
+                            gradient: kBrandGradient,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF3511DF).withValues(alpha: 0.3),
+                                blurRadius: 30,
+                                offset: const Offset(0, 14),
+                              ),
+                            ],
                             borderRadius: BorderRadius.circular(40),
                           ),
-                          child: Icon(p.icon, size: 72, color: cs.onPrimaryContainer),
+                          child: Icon(p.icon, size: 72, color: Colors.white),
                         ),
                         const SizedBox(height: 36),
                         Text(

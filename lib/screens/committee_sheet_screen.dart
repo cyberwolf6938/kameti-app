@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/store.dart';
 import '../models/models.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
 import 'payout_order_screen.dart';
@@ -102,11 +103,22 @@ class _PayoutBanner extends StatelessWidget {
     final winner = c.winnerOf(cycle);
     final name = winner == null ? 'Not drawn yet' : c.members[winner].name;
 
-    return KametiCard(
-      color: cs.primary,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: kBrandGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3511DF).withValues(alpha: 0.25),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Row(
         children: [
-          Icon(Icons.emoji_events_rounded, color: cs.onPrimary, size: 36),
+          const Icon(Icons.emoji_events_rounded, color: kGold, size: 36),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -140,15 +152,20 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: const [
-        StatusChip(state: PayState.paid),
-        StatusChip(state: PayState.pending),
-        StatusChip(state: PayState.overdue),
-        StatusChip(state: PayState.upcoming),
-      ],
+    return const FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          StatusChip(state: PayState.paid),
+          SizedBox(width: 6),
+          StatusChip(state: PayState.pending),
+          SizedBox(width: 6),
+          StatusChip(state: PayState.overdue),
+          SizedBox(width: 6),
+          StatusChip(state: PayState.upcoming),
+        ],
+      ),
     );
   }
 }
@@ -174,6 +191,7 @@ class _Grid extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: cs.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(

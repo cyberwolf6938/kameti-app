@@ -20,16 +20,16 @@ const ColorScheme _lightScheme = ColorScheme(
   onError: Color(0xFFFFFFFF),
   errorContainer: Color(0xFFFFDAD6),
   onErrorContainer: Color(0xFF93000B),
-  surface: Color(0xFFFCF8FF),
-  onSurface: Color(0xFF1B1A25),
+  surface: Color(0xFFF4F2FA),
+  onSurface: Color(0xFF16151F),
   onSurfaceVariant: Color(0xFF464556),
   outline: Color(0xFF777588),
-  outlineVariant: Color(0xFFC7C4D9),
+  outlineVariant: Color(0xFFE2DEEE),
   surfaceContainerLowest: Color(0xFFFFFFFF),
-  surfaceContainerLow: Color(0xFFF6F2FF),
-  surfaceContainer: Color(0xFFF0ECFB),
-  surfaceContainerHigh: Color(0xFFEAE6F5),
-  surfaceContainerHighest: Color(0xFFE4E0EF),
+  surfaceContainerLow: Color(0xFFFAF9FE),
+  surfaceContainer: Color(0xFFEFECF8),
+  surfaceContainerHigh: Color(0xFFE8E4F4),
+  surfaceContainerHighest: Color(0xFFE0DCEE),
   inverseSurface: Color(0xFF302F3A),
   onInverseSurface: Color(0xFFF3EFFD),
   inversePrimary: Color(0xFFC4C0FF),
@@ -56,12 +56,12 @@ const ColorScheme _darkScheme = ColorScheme(
   onError: Color(0xFF690005),
   errorContainer: Color(0xFF93000B),
   onErrorContainer: Color(0xFFFFDAD6),
-  surface: Color(0xFF13121C),
-  onSurface: Color(0xFFE4E0EF),
+  surface: Color(0xFF0E0D16),
+  onSurface: Color(0xFFECE9F6),
   onSurfaceVariant: Color(0xFFC7C4D9),
   outline: Color(0xFF918EA2),
-  outlineVariant: Color(0xFF464556),
-  surfaceContainerLowest: Color(0xFF0E0D17),
+  outlineVariant: Color(0xFF2E2C3D),
+  surfaceContainerLowest: Color(0xFF181723),
   surfaceContainerLow: Color(0xFF1B1A25),
   surfaceContainer: Color(0xFF1F1F29),
   surfaceContainerHigh: Color(0xFF2A2933),
@@ -170,17 +170,96 @@ ThemeData buildKametiTheme(Brightness brightness) {
       titleTextStyle: text.titleLarge,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surfaceContainerLow,
-      indicatorColor: scheme.primaryContainer.withOpacity(0.35),
+      height: 70,
+      elevation: 0,
+      backgroundColor: scheme.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: scheme.primary.withValues(alpha: 0.12),
+      indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          size: 24,
+          color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4, vertical: 12)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.surfaceContainerLowest,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface,
+        ),
+        textStyle: WidgetStatePropertyAll(
+          GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 52),
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: scheme.surfaceContainerLowest,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.primary, width: 1.6),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
   );
 }
+
+/// Brand gradient used on the logo, hero cards and the draw wheel.
+const LinearGradient kBrandGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF240BB8), Color(0xFF5B3BF6), Color(0xFF7A5CFF)],
+);
+
+const Color kGold = Color(0xFFFFBE5C);
+const Color kOnline = Color(0xFF22C55E);

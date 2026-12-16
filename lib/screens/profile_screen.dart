@@ -55,6 +55,7 @@ class ProfileScreen extends StatelessWidget {
           ListenableBuilder(
             listenable: store,
             builder: (context, _) => SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
                 ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),

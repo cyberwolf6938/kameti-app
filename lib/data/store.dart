@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,29 @@ import '../models/models.dart';
 class AppStore extends ChangeNotifier {
   AppStore._() {
     _seed();
+    _seedPresence();
+    // Members come and go now and then, so presence looks alive.
+    Timer.periodic(const Duration(seconds: 20), (_) => _flipPresence());
+  }
+
+  // Presence is simulated. In production it comes from Firestore /
+  // Realtime Database onDisconnect hooks.
+  void _seedPresence() {
+    for (final c in committees) {
+      for (var i = 0; i < c.members.length; i++) {
+        final m = c.members[i];
+        m.online = m.name == currentUserName || (m.name.hashCode + i) % 3 != 0;
+      }
+    }
+  }
+
+  void _flipPresence() {
+    if (committees.isEmpty) return;
+    final c = committees[_rng.nextInt(committees.length)];
+    final m = c.members[_rng.nextInt(c.members.length)];
+    if (m.name == currentUserName) return;
+    m.online = !m.online;
+    notifyListeners();
   }
 
   static final AppStore instance = AppStore._();
@@ -325,7 +349,11 @@ class AppStore extends ChangeNotifier {
   }) {
     final members = [
       for (var i = 0; i < memberNames.length; i++)
-        Member(name: memberNames[i], isAdmin: i == 0),
+        Member(
+          name: memberNames[i],
+          isAdmin: i == 0,
+          online: memberNames[i] == currentUserName || i % 3 != 0,
+        ),
     ];
 
     PayState defaultState(int cycle) {

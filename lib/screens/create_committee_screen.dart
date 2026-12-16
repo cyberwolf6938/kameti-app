@@ -107,6 +107,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
             Text('Committee kab khulegi (payout)', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             SegmentedButton<Frequency>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: Frequency.daily, label: Text('Daily')),
                 ButtonSegment(value: Frequency.weekly, label: Text('Weekly')),
@@ -123,6 +124,7 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
             Text('Payment kitni baar', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             SegmentedButton<Frequency>(
+              showSelectedIcon: false,
               segments: [
                 for (final f in Frequency.values)
                   if (f.index <= _payout.index)
@@ -151,7 +153,10 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
             const SizedBox(height: 20),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: cs.outlineVariant),
+              ),
               tileColor: cs.surfaceContainerLowest,
               leading: const Icon(Icons.calendar_month_outlined),
               title: const Text('Start date'),

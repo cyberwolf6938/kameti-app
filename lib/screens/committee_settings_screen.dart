@@ -106,6 +106,22 @@ class _CommitteeSettingsScreenState extends State<CommitteeSettingsScreen> {
                   style: TextButton.styleFrom(foregroundColor: cs.error),
                   child: const Text('Delete committee'),
                 ),
+              ] else if (c.isAdmin && c.ended) ...[
+                Text(
+                  'This committee has ended. You can delete it.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _deleteCommittee,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cs.error,
+                    foregroundColor: cs.onError,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Delete committee'),
+                ),
               ] else
                 Text(
                   c.ended

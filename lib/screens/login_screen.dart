@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/palette.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
 
@@ -71,72 +72,190 @@ class _LoginScreenState extends State<LoginScreen> {
     final cs = theme.colorScheme;
 
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SizedBox(height: 24),
-            Text(
-              _codeSent ? 'Enter the code' : 'Welcome to Kameti',
-              style: theme.textTheme.headlineMedium,
+      body: Stack(
+        children: [
+          // Brand header.
+          Container(
+            height: 330,
+            decoration: const BoxDecoration(
+              gradient: kBrandGradient,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
             ),
-            const SizedBox(height: 8),
-            Text(
-              _codeSent
-                  ? 'We sent a 6-digit code to ${_phone.text}'
-                  : 'Sign in with your mobile number to see your committees.',
-              style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 32),
-            if (!_codeSent)
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Mobile number',
-                  prefixText: '+92 ',
+          ),
+          Positioned(
+            top: -60,
+            right: -50,
+            child: _Ring(size: 220, opacity: 0.12),
+          ),
+          Positioned(
+            top: 140,
+            left: -70,
+            child: _Ring(size: 160, opacity: 0.08),
+          ),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              children: [
+                const Center(child: KametiLogo(size: 76)),
+                const SizedBox(height: 16),
+                Text(
+                  'Kameti',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.displaySmall?.copyWith(color: Colors.white),
                 ),
-              )
-            else
-              TextField(
-                controller: _otp,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: '6-digit code',
-                  counterText: '',
-                ),
-              ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: cs.error)),
-            ],
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: _codeSent ? 'Verify and continue' : 'Send code',
-              onPressed: _busy ? null : (_codeSent ? _verify : _sendCode),
-            ),
-            const SizedBox(height: 12),
-            if (!_codeSent)
-              OutlinedButton.icon(
-                onPressed: _continueWithGoogle,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                const SizedBox(height: 4),
+                Center(
+                  child: UrduText(
+                    'کمیٹی کا حساب، اب آسان',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 16),
                   ),
                 ),
-                icon: const Icon(Icons.account_circle_outlined),
-                label: const Text('Continue with Google'),
-              ),
-            const SizedBox(height: 24),
-            Text(
-              'Mock login for now. Real OTP comes with Firebase Auth.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: cs.outline),
+                const SizedBox(height: 28),
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: cs.outlineVariant),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF2A1A8A).withValues(alpha: 0.12),
+                        blurRadius: 30,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _codeSent ? 'Code darj karein' : 'Login karein',
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _codeSent
+                            ? '+92 ${_phone.text} par 6 digit code bheja gaya hai'
+                            : 'Apne mobile number se apni committees dekhein.',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 22),
+                      if (!_codeSent)
+                        TextField(
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: 'Mobile number',
+                            hintText: '300 1234567',
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.only(left: 14, right: 8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('🇵🇰', style: TextStyle(fontSize: 18)),
+                                  const SizedBox(width: 6),
+                                  Text('+92', style: theme.textTheme.titleMedium),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        TextField(
+                          controller: _otp,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12),
+                          decoration: const InputDecoration(
+                            hintText: '••••••',
+                            counterText: '',
+                          ),
+                        ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 8),
+                        Text(_error!, style: TextStyle(color: cs.error)),
+                      ],
+                      const SizedBox(height: 18),
+                      PrimaryButton(
+                        label: _busy
+                            ? 'Please wait…'
+                            : (_codeSent ? 'Verify karein' : 'Code bhejein'),
+                        icon: _codeSent ? Icons.verified_rounded : Icons.sms_rounded,
+                        onPressed: _busy ? null : (_codeSent ? _verify : _sendCode),
+                      ),
+                      if (_codeSent)
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _codeSent = false;
+                            _otp.clear();
+                          }),
+                          child: const Text('Number badlein'),
+                        ),
+                      if (!_codeSent) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              child: Text('ya', style: theme.textTheme.bodySmall),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: _continueWithGoogle,
+                          icon: Text(
+                            'G',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              color: cs.primary,
+                            ),
+                          ),
+                          label: const Text('Google se continue karein'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.lock_rounded, size: 14, color: cs.outline),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Test version: koi bhi 6 digit code chalega',
+                      style: theme.textTheme.bodySmall?.copyWith(color: cs.outline),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Ring extends StatelessWidget {
+  const _Ring({required this.size, required this.opacity});
+
+  final double size;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: opacity), width: 26),
       ),
     );
   }

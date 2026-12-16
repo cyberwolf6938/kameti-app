@@ -76,7 +76,11 @@ class _CommitteeHubState extends State<CommitteeHub> {
               MembersScreen(committeeId: c.id),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+            ),
+            child: NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
@@ -96,6 +100,7 @@ class _CommitteeHubState extends State<CommitteeHub> {
                 label: 'Members',
               ),
             ],
+          ),
           ),
         );
       },

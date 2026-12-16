@@ -107,9 +107,26 @@ class KametiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: color != null || dark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF2A1A8A).withValues(alpha: 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+      ),
+      child: Material(
       color: color ?? cs.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: color != null ? BorderSide.none : BorderSide(color: cs.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -118,6 +135,7 @@ class KametiCard extends StatelessWidget {
           child: child,
         ),
       ),
+    ),
     );
   }
 }
@@ -238,4 +256,186 @@ Future<void> showRenameMemberDialog(
   if (name != null && name.trim().isNotEmpty) {
     AppStore.instance.renameMember(committee.id, index, name);
   }
+}
+
+
+/// The Kameti logo: members in a circle around a K, one gold (the winner).
+class KametiLogo extends StatelessWidget {
+  const KametiLogo({super.key, this.size = 64});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.23),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3511DF).withValues(alpha: 0.35),
+            blurRadius: size * 0.35,
+            offset: Offset(0, size * 0.12),
+          ),
+        ],
+      ),
+      child: Image.asset('assets/logo.png', width: size, height: size),
+    );
+  }
+}
+
+/// Round avatar with initials and an online / offline dot.
+class PresenceAvatar extends StatelessWidget {
+  const PresenceAvatar({
+    super.key,
+    required this.member,
+    this.radius = 20,
+    this.showDot = true,
+  });
+
+  final Member member;
+  final double radius;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dot = radius * 0.55;
+    return SizedBox(
+      width: radius * 2,
+      height: radius * 2,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          CircleAvatar(
+            radius: radius,
+            backgroundColor: member.online ? cs.primary : cs.surfaceContainerHigh,
+            child: Text(
+              member.initials,
+              style: TextStyle(
+                fontSize: radius * 0.7,
+                fontWeight: FontWeight.w700,
+                color: member.online ? cs.onPrimary : cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (showDot)
+            Positioned(
+              right: -1,
+              bottom: -1,
+              child: Container(
+                width: dot,
+                height: dot,
+                decoration: BoxDecoration(
+                  color: member.online ? kOnline : cs.outline,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cs.surfaceContainerLowest, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "5 online" strip with stacked avatars. Presence is simulated until the
+/// backend (Firestore presence / Realtime Database) exists.
+class PresenceStrip extends StatelessWidget {
+  const PresenceStrip({super.key, required this.committee, this.label = 'online'});
+
+  final Committee committee;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final members = [...committee.members]
+      ..sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+    final online = members.where((m) => m.online).length;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => showPresenceSheet(context, committee),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(
+              height: 32,
+              width: 22.0 * (members.length.clamp(1, 6) - 1) + 32,
+              child: Stack(
+                children: [
+                  for (var i = 0; i < members.length.clamp(0, 6); i++)
+                    Positioned(
+                      left: 22.0 * i,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: cs.surface, width: 2),
+                        ),
+                        child: PresenceAvatar(member: members[i], radius: 14, showDot: false),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(color: kOnline, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '$online $label · ${members.length - online} offline',
+                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showPresenceSheet(BuildContext context, Committee c) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) {
+      final theme = Theme.of(ctx);
+      final cs = theme.colorScheme;
+      final members = [...c.members]
+        ..sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            children: [
+              Text('Kaun online hai', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              for (final m in members)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: PresenceAvatar(member: m),
+                  title: Text(m.name),
+                  subtitle: Text(
+                    m.online ? 'Online' : 'Offline',
+                    style: TextStyle(color: m.online ? kOnline : cs.onSurfaceVariant),
+                  ),
+                  trailing: m.isAdmin ? const RoleBadge(isAdmin: true) : null,
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

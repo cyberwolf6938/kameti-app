@@ -44,6 +44,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
         return Column(
           children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerLowest,
+                border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: PresenceStrip(committee: c),
+            ),
             Expanded(
               child: messages.isEmpty
                   ? Center(

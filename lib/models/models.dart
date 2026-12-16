@@ -44,7 +44,11 @@ class Member {
     required this.name,
     this.isAdmin = false,
     this.access = Access.read,
+    this.online = false,
   });
+
+  /// Simulated until the backend tracks presence.
+  bool online;
 
   String name;
   final bool isAdmin;
