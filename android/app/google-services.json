@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "436372913943",
+    "firebase_url": "https://kameti-7985b-default-rtdb.firebaseio.com",
+    "project_id": "kameti-7985b",
+    "storage_bucket": "kameti-7985b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:436372913943:android:6fc85b3d3de194ac940152",
+        "android_client_info": {
+          "package_name": "com.kameti.kameti"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "436372913943-l4o2m3gt5nh0llf99tppd001o5resd24.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kameti.kameti",
+            "certificate_hash": "7f552eee73b6e80ffa0bb283ef552df37991739b"
+          }
+        },
+        {
+          "client_id": "436372913943-7di6ue2a3e87i3f5652hlg3jc7ekueg4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUmoXK8J9_D4ImtVouJ2a7ZTFrn14Pq5g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "436372913943-7di6ue2a3e87i3f5652hlg3jc7ekueg4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
