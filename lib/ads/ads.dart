@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// * banner at the bottom of the dashboard and of the committee sheet,
 /// * an interstitial right after a new committee is created (never before),
 /// * an app open ad on a cold start: never on the very first launch, at most
-///   once every 4 hours, and never while a live draw is open.
+///   once an hour, and never while a live draw is open.
 ///
 /// The interstitial's 2-per-day frequency cap is set in the AdMob console.
 class Ads {
@@ -36,7 +36,7 @@ class Ads {
       kReleaseMode ? _newCommitteeInterstitialId : _testInterstitialId;
   static String get _appOpenUnit => kReleaseMode ? _appOpenId : _testAppOpenId;
 
-  static const _appOpenGap = Duration(hours: 4);
+  static const _appOpenGap = Duration(hours: 1);
   static const _keyLaunched = 'ads.launchedBefore';
   static const _keyLastAppOpen = 'ads.lastAppOpenMs';
 
