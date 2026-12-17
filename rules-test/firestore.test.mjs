@@ -60,6 +60,17 @@ function join(uid, token, slot, write = false) {
 }
 
 console.log('Committees');
+await test('admin creates a committee with its first activity entry (app batch)', async () => {
+  const f = db('admin');
+  const b = writeBatch(f);
+  b.set(doc(f, 'committees/c0'), newCommittee('admin'));
+  b.set(doc(collection(f, 'committees/c0/activity')), { text: 'Committee created by {by}', args: { by: 'A' }, at: serverTimestamp(), byUid: 'admin' });
+  await assertSucceeds(b.commit());
+});
+await test('outsider cannot add activity to a new committee', async () => {
+  const f = db('eve');
+  await assertFails(addDoc(collection(f, 'committees/c0/activity'), { text: 'x', args: {}, at: serverTimestamp(), byUid: 'eve' }));
+});
 await test('admin creates a committee', () =>
   assertSucceeds(setDoc(doc(db('admin'), 'committees/c1'), newCommittee('admin'))));
 await test('cannot create a committee for someone else', () =>
