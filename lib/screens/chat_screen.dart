@@ -67,7 +67,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemCount: messages.length,
                       itemBuilder: (context, i) => _Bubble(
                         message: messages[i],
-                        mine: messages[i].sender == store.currentUserName,
+                        mine: messages[i].mine,
                       ),
                     ),
             ),

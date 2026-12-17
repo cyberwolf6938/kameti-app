@@ -342,21 +342,32 @@ class PresenceAvatar extends StatelessWidget {
   }
 }
 
-/// "5 online" strip with stacked avatars. Presence is simulated until the
-/// backend (Firestore presence / Realtime Database) exists.
+/// "5 online" strip with stacked avatars. Presence comes from the Realtime
+/// Database (simulated in demo mode).
 class PresenceStrip extends StatelessWidget {
-  const PresenceStrip({super.key, required this.committee, this.label});
+  const PresenceStrip({
+    super.key,
+    required this.committee,
+    this.label,
+    this.watching = false,
+  });
 
   final Committee committee;
   final String? label;
+
+  /// Count members on the live draw screen instead of members online.
+  final bool watching;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    // In demo mode nobody really watches, so online stands in for it.
+    bool on(Member m) =>
+        watching && !AppStore.instance.isDemo ? m.watching : m.online;
     final members = [...committee.members]
-      ..sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
-    final online = members.where((m) => m.online).length;
+      ..sort((a, b) => (on(b) ? 1 : 0) - (on(a) ? 1 : 0));
+    final online = members.where(on).length;
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => showPresenceSheet(context, committee),

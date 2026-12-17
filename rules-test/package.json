@@ -1,0 +1,14 @@
+{
+  "name": "kameti-rules-test",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project kameti-rules-test --config ../firebase.json 'node firestore.test.mjs'"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^14.27.0"
+  },
+  "private": true,
+  "type": "module"
+}

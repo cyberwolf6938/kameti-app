@@ -42,10 +42,19 @@ class Member {
     this.isAdmin = false,
     this.access = Access.read,
     this.online = false,
+    this.watching = false,
+    this.uid,
   });
 
-  /// Simulated until the backend tracks presence.
+  /// App open right now (Realtime Database presence; simulated in demo mode).
   bool online;
+
+  /// Watching the live draw screen right now.
+  bool watching;
+
+  /// The account linked to this slot, once the member has joined. Null for
+  /// a slot nobody has claimed yet, and always null in demo mode.
+  final String? uid;
 
   String name;
   final bool isAdmin;
@@ -74,6 +83,11 @@ class Committee {
     this.currentCycle = 0,
     this.membersCanChat = false,
     this.ended = false,
+    this.myIndex = -1,
+    this.myCanWrite = false,
+    this.lastDrawSeq = 0,
+    this.lastDrawKind,
+    this.lastDrawStart = 0,
   })  : payFrequency = payFrequency ?? frequency,
         paidCount = [
           for (final row in payments)
@@ -118,7 +132,22 @@ class Committee {
   bool membersCanChat;
   bool ended;
 
+  /// My slot in [members], or -1 if I am not one of them.
+  final int myIndex;
+
+  /// I hold a one-time write: I may edit payments once.
+  final bool myCanWrite;
+
+  /// The last draw done (for watchers to replay it): a counter, 'spin' or
+  /// 'all', and the first cycle it filled.
+  final int lastDrawSeq;
+  final String? lastDrawKind;
+  final int lastDrawStart;
+
   bool get isAdmin => myRole == CommitteeRole.admin;
+
+  /// The admin, or a member with a one-time write, while running.
+  bool get canEditSheet => !ended && (isAdmin || myCanWrite);
   int get installments => payFrequency.perCycle(frequency);
   int get perMemberPerCycle => amountPerMember * installments;
   int get pot => perMemberPerCycle * members.length;
@@ -151,7 +180,11 @@ class ChatMessage {
     required this.text,
     required this.time,
     this.senderIsAdmin = false,
+    this.mine = false,
   });
+
+  /// Sent by me.
+  final bool mine;
 
   final String sender;
   final String text;

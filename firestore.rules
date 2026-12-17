@@ -1,0 +1,255 @@
+rules_version = '2';
+
+// Kameti security rules (Firebase free plan: no server code, so these rules
+// are the only guard).
+//
+// Who can do what:
+// - Only members of a committee (uid in memberUids) can read it, its chat
+//   and its activity.
+// - Only the admin can change the committee: name, member names, access,
+//   payments, draw and payout order, chat setting, ending and deleting it.
+// - A drawn payout position can only be added to, never changed, except by
+//   the admin's full manual reorder (a feature of the app).
+// - A member given a one-time write link can change payments once: the same
+//   write takes them off the writers list.
+// - Joining needs an unused invite token for a free member slot, and uses
+//   up the token.
+// - A member can leave (account deletion); the admin cannot be removed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // ------------------------------------------------------------- Users
+
+    match /users/{userId} {
+      allow read, delete: if signedIn() && uid() == userId;
+      allow create, update: if signedIn() && uid() == userId
+        && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60;
+    }
+
+    // -------------------------------------------------------- Committees
+
+    match /committees/{committeeId} {
+
+      function isMember() {
+        return signedIn() && uid() in resource.data.memberUids;
+      }
+
+      function isAdmin() {
+        return signedIn() && resource.data.adminUid == uid();
+      }
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function validName(n) {
+        return n is string && n.size() > 0 && n.size() <= 80;
+      }
+
+      // Payout order: one more position drawn (append), or a full order
+      // using every member slot exactly once (draw all, manual reorder).
+      function validPayoutOrder() {
+        let before = resource.data.payoutOrder;
+        let after = request.resource.data.payoutOrder;
+        let slots = resource.data.slots;
+        return after == before
+          || (after.size() == before.size() + 1
+              && after[0:before.size()] == before
+              && !(after[before.size()] in before)
+              && after[before.size()] in slots)
+          || (after.size() == slots.size()
+              && after.toSet() == slots.toSet());
+      }
+
+      allow read: if isMember();
+
+      // The creator becomes the admin (slot 0) and nobody else is linked yet.
+      allow create: if signedIn()
+        && request.resource.data.adminUid == uid()
+        && request.resource.data.memberUids == [uid()]
+        && request.resource.data.links == {'0': uid()}
+        && request.resource.data.writers == []
+        && request.resource.data.ended == false
+        && request.resource.data.membersCanChat is bool
+        && validName(request.resource.data.name)
+        && request.resource.data.members is list
+        && request.resource.data.members.size() >= 2
+        && request.resource.data.members.size() <= 50
+        && request.resource.data.slots.size() == request.resource.data.members.size()
+        && request.resource.data.slots.toSet().size() == request.resource.data.members.size()
+        && request.resource.data.payoutOrder is list
+        && request.resource.data.payoutOrder.size() <= 1
+        && request.resource.data.cycleLabels.size() == request.resource.data.members.size()
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.frequency in ['daily', 'weekly', 'monthly']
+        && request.resource.data.payFrequency in ['daily', 'weekly', 'monthly']
+        && request.resource.data.startDate is timestamp
+        && request.resource.data.cells is map
+        && request.resource.data.keys().hasOnly([
+          'name', 'amount', 'frequency', 'payFrequency', 'cycleLabels',
+          'startDate', 'createdAt', 'adminUid', 'memberUids', 'links',
+          'writers', 'members', 'slots', 'cells', 'payoutOrder', 'lastDraw',
+          'membersCanChat', 'ended'
+        ]);
+
+      // Admin edits. Member links, slots and the admin itself never change
+      // here.
+      allow update: if isAdmin()
+        && resource.data.ended == false
+        && changed().hasOnly([
+          'name', 'members', 'cells', 'membersCanChat', 'ended', 'writers',
+          'payoutOrder', 'lastDraw'
+        ])
+        && validName(request.resource.data.name)
+        && request.resource.data.members.size() == resource.data.members.size()
+        && request.resource.data.writers.toSet().difference(resource.data.memberUids.toSet()).size() == 0
+        && validPayoutOrder();
+
+      // One-time write: payments only, and the writer gives up the right in
+      // the same write.
+      allow update: if isMember()
+        && !isAdmin()
+        && resource.data.ended == false
+        && uid() in resource.data.writers
+        && changed().hasOnly(['cells', 'writers'])
+        && request.resource.data.writers.toSet() == resource.data.writers.toSet().difference([uid()].toSet());
+
+      // Join with an invite token: links the caller to the invited slot and
+      // marks the invite used in the same batch.
+      allow update: if signedIn()
+        && !(uid() in resource.data.memberUids)
+        && resource.data.ended == false
+        && joinIsValid(request.resource.data.joinToken);
+
+      function joinIsValid(token) {
+        let invite = get(/databases/$(database)/documents/invites/$(token)).data;
+        let slot = string(invite.member);
+        return invite.committeeId == committeeId
+          && invite.used == false
+          && getAfter(/databases/$(database)/documents/invites/$(token)).data.usedBy == uid()
+          && changed().hasOnly(['memberUids', 'links', 'writers', 'joinToken'])
+          && !(slot in resource.data.links)
+          && request.resource.data.links.diff(resource.data.links).affectedKeys() == [slot].toSet()
+          && request.resource.data.links[slot] == uid()
+          && request.resource.data.memberUids == resource.data.memberUids.concat([uid()])
+          && request.resource.data.writers == (invite.access == 'write'
+               ? resource.data.writers.concat([uid()])
+               : resource.data.writers);
+      }
+
+      // Leave (used by account deletion): unlink yourself from your slot.
+      allow update: if isMember()
+        && !isAdmin()
+        && changed().hasOnly(['memberUids', 'links', 'writers', 'leaveSlot'])
+        && resource.data.links[request.resource.data.leaveSlot] == uid()
+        && request.resource.data.links.diff(resource.data.links).affectedKeys() == [request.resource.data.leaveSlot].toSet()
+        && !(request.resource.data.leaveSlot in request.resource.data.links)
+        && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().difference([uid()].toSet())
+        && request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1
+        && !(uid() in request.resource.data.writers);
+
+      // The app deletes chat and activity first, then the committee.
+      allow delete: if isAdmin();
+
+      // ------------------------------------------------------------ Chat
+
+      match /messages/{messageId} {
+        function committee() {
+          return get(/databases/$(database)/documents/committees/$(committeeId)).data;
+        }
+
+        allow read: if signedIn() && uid() in committee().memberUids;
+
+        allow create: if signedIn()
+          && uid() in committee().memberUids
+          && committee().ended == false
+          && (committee().adminUid == uid() || committee().membersCanChat == true)
+          && request.resource.data.senderUid == uid()
+          && request.resource.data.senderIsAdmin == (committee().adminUid == uid())
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 80
+          && request.resource.data.at == request.time
+          && request.resource.data.keys().hasOnly(['senderUid', 'senderName', 'senderIsAdmin', 'text', 'at']);
+
+        allow update: if false;
+
+        // Your own messages (account deletion), or any message by the admin
+        // (deleting the committee).
+        allow delete: if signedIn()
+          && (resource.data.senderUid == uid() || committee().adminUid == uid());
+      }
+
+      // -------------------------------------------------------- Activity
+
+      match /activity/{entryId} {
+        function committee() {
+          return get(/databases/$(database)/documents/committees/$(committeeId)).data;
+        }
+
+        allow read: if signedIn() && uid() in committee().memberUids;
+
+        // Written in the same batch as the change it describes, by the admin
+        // or by a member using their one-time write.
+        allow create: if signedIn()
+          && (committee().adminUid == uid() || uid() in committee().writers)
+          && request.resource.data.byUid == uid()
+          && request.resource.data.at == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 200
+          && request.resource.data.args is map
+          && request.resource.data.keys().hasOnly(['text', 'args', 'at', 'byUid']);
+
+        allow update: if false;
+        allow delete: if signedIn() && committee().adminUid == uid();
+      }
+    }
+
+    // ------------------------------------------------------ Invite links
+
+    // The token (document id) is the secret: whoever has the link can read
+    // it, and use it once.
+    match /invites/{token} {
+      function committeeOf(id) {
+        return get(/databases/$(database)/documents/committees/$(id)).data;
+      }
+
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.createdBy == uid();
+
+      allow create: if signedIn()
+        && token.size() >= 20
+        && committeeOf(request.resource.data.committeeId).adminUid == uid()
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.member is int
+        && request.resource.data.member >= 0
+        && request.resource.data.member < committeeOf(request.resource.data.committeeId).members.size()
+        && request.resource.data.access in ['read', 'write']
+        && request.resource.data.used == false
+        && request.resource.data.keys().hasOnly(['committeeId', 'member', 'access', 'createdBy', 'createdAt', 'used']);
+
+      allow update: if signedIn()
+        && resource.data.used == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == uid()
+        && getAfter(/databases/$(database)/documents/committees/$(resource.data.committeeId)).data.links[string(resource.data.member)] == uid();
+
+      allow delete: if signedIn() && resource.data.createdBy == uid();
+    }
+  }
+}

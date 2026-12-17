@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 
+import '../data/store.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
 
-/// Phone OTP login. Auth is mocked for now: any 6 digits are accepted.
-/// Replace the delays with Firebase Auth (verifyPhoneNumber / signInWithCredential).
+/// Google sign-in (free on the Firebase Spark plan; SMS OTP is not).
+/// In demo mode the button just opens the app.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,56 +17,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _phone = TextEditingController();
-  final TextEditingController _otp = TextEditingController();
-  bool _codeSent = false;
   bool _busy = false;
   String? _error;
 
-  @override
-  void dispose() {
-    _phone.dispose();
-    _otp.dispose();
-    super.dispose();
-  }
-
-  Future<void> _sendCode() async {
-    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 10) {
-      setState(() => _error = tr('Enter a valid mobile number'));
-      return;
-    }
+  Future<void> _continueWithGoogle() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _codeSent = true;
-    });
-  }
-
-  Future<void> _verify() async {
-    if (_otp.text.trim().length != 6) {
-      setState(() => _error = tr('Enter the 6-digit code'));
-      return;
+    try {
+      await AppStore.instance.signInWithGoogle();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (_) => false,
+      );
+    } catch (e) {
+      debugPrint('Sign-in failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e is StoreException
+            ? tr(e.message)
+            : tr('Could not sign in. Check your internet and try again.');
+      });
     }
-    setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
-      (_) => false,
-    );
-  }
-
-  void _continueWithGoogle() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
-      (_) => false,
-    );
   }
 
   @override
@@ -130,96 +106,32 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        _codeSent ? tr('Enter the code') : tr('Log in'),
-                        style: theme.textTheme.headlineMedium,
-                      ),
+                      Text(tr('Log in'), style: theme.textTheme.headlineMedium),
                       const SizedBox(height: 6),
                       Text(
-                        _codeSent
-                            ? tr('We sent a 6-digit code to +92 {phone}', {'phone': _phone.text})
-                            : tr('Sign in with your mobile number to see your committees.'),
+                        tr('Sign in with your Google account to see your committees.'),
                         style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                       ),
-                      const SizedBox(height: 22),
-                      if (!_codeSent)
-                        TextField(
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                            labelText: tr('Mobile number'),
-                            hintText: '300 1234567',
-                            prefixIcon: Padding(
-                              padding: const EdgeInsets.only(left: 14, right: 8),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text('🇵🇰', style: TextStyle(fontSize: 18)),
-                                  const SizedBox(width: 6),
-                                  Text('+92', style: theme.textTheme.titleMedium),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        TextField(
-                          controller: _otp,
-                          keyboardType: TextInputType.number,
-                          maxLength: 6,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12),
-                          decoration: const InputDecoration(
-                            hintText: '••••••',
-                            counterText: '',
-                          ),
-                        ),
                       if (_error != null) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         Text(_error!, style: TextStyle(color: cs.error)),
                       ],
-                      const SizedBox(height: 18),
-                      PrimaryButton(
-                        label: _busy
-                            ? tr('Please wait…')
-                            : (_codeSent ? tr('Verify') : tr('Send code')),
-                        icon: _codeSent ? Icons.verified_rounded : Icons.sms_rounded,
-                        onPressed: _busy ? null : (_codeSent ? _verify : _sendCode),
+                      const SizedBox(height: 22),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _continueWithGoogle,
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Text(
+                                'G',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                              ),
+                        label: Text(_busy ? tr('Please wait…') : tr('Continue with Google')),
                       ),
-                      if (_codeSent)
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _codeSent = false;
-                            _otp.clear();
-                          }),
-                          child: Text(tr('Change number')),
-                        ),
-                      if (!_codeSent) ...[
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              child: Text(tr('or'), style: theme.textTheme.bodySmall),
-                            ),
-                            const Expanded(child: Divider()),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: _continueWithGoogle,
-                          icon: Text(
-                            'G',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                              color: cs.primary,
-                            ),
-                          ),
-                          label: Text(tr('Continue with Google')),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -230,7 +142,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Icon(Icons.lock_rounded, size: 14, color: cs.outline),
                     const SizedBox(width: 6),
                     Text(
-                      tr('Test version: any 6-digit code works'),
+                      AppStore.instance.isDemo
+                          ? tr('Demo version: sample data, nothing is saved')
+                          : tr('Your committees are saved securely online'),
                       style: theme.textTheme.bodySmall?.copyWith(color: cs.outline),
                     ),
                   ],

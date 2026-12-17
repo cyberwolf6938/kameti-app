@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
 
@@ -46,7 +47,8 @@ class ProfileScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(store.currentUserName, style: theme.textTheme.titleLarge),
-                  Text(store.currentUserPhone, style: theme.textTheme.bodyMedium),
+                  if (store.currentUserEmail.isNotEmpty)
+                    Text(store.currentUserEmail, style: theme.textTheme.bodyMedium),
                 ],
               ),
             ],
@@ -92,15 +94,23 @@ class ProfileScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(tr('Privacy policy')),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(tr('Opens the hosted privacy policy URL'))),
-            ),
+            onTap: () {
+              final url = store.privacyPolicyUrl;
+              if (url == null) {
+                AppStore.showMessage('Opens the hosted privacy policy URL');
+              } else {
+                launchUrl(url, mode: LaunchMode.externalApplication);
+              }
+            },
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.logout_rounded),
             title: Text(tr('Log out')),
-            onTap: () => _goToLogin(context),
+            onTap: () async {
+              await store.signOut();
+              if (context.mounted) _goToLogin(context);
+            },
           ),
           const Divider(height: 40),
           Text(
@@ -122,8 +132,20 @@ class ProfileScreen extends StatelessWidget {
                 destructive: true,
               );
               if (!ok || !context.mounted) return;
-              store.deleteAccount();
-              _goToLogin(context);
+              showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => const Center(child: CircularProgressIndicator()),
+              );
+              try {
+                await store.deleteAccount();
+                if (!context.mounted) return;
+                AppStore.showMessage('Your account was deleted');
+                _goToLogin(context);
+              } catch (e) {
+                if (context.mounted) Navigator.of(context).pop();
+                AppStore.reportError(e);
+              }
             },
             child: Text(tr('Delete account')),
           ),

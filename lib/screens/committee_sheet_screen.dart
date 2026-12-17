@@ -26,7 +26,7 @@ class CommitteeSheetScreen extends StatelessWidget {
         if (c == null) return const SizedBox.shrink();
 
         final cs = Theme.of(context).colorScheme;
-        final canEdit = c.isAdmin && !c.ended;
+        final canEdit = c.canEditSheet;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -54,6 +54,26 @@ class CommitteeSheetScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+              )
+            else if (!c.isAdmin)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_outlined, size: 18, color: cs.onPrimaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        tr('You can edit one payment. After that the sheet is read-only.'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onPrimaryContainer),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             const SizedBox(height: 12),
             const _Legend(),
@@ -69,7 +89,7 @@ class CommitteeSheetScreen extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ),
-                if (canEdit)
+                if (canEdit && c.isAdmin)
                   TextButton.icon(
                     icon: const Icon(Icons.swap_vert_rounded),
                     label: Text(tr('Payout order')),
