@@ -76,6 +76,10 @@ android {
                 // No key.properties: debug keys, fine for trying the app.
                 signingConfigs.getByName("debug")
             }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
