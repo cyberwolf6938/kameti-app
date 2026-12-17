@@ -204,9 +204,13 @@ service cloud.firestore {
         allow read: if signedIn() && uid() in committee().memberUids;
 
         // Written in the same batch as the change it describes, by the admin
-        // or by a member using their one-time write.
+        // or by a member using their one-time write. The admin is checked on
+        // the committee as it will be after the batch (it may be created in
+        // that same batch); a writer on the committee before it (the batch
+        // takes them off the writers list).
         allow create: if signedIn()
-          && (committee().adminUid == uid() || uid() in committee().writers)
+          && (getAfter(/databases/$(database)/documents/committees/$(committeeId)).data.adminUid == uid()
+              || uid() in committee().writers)
           && request.resource.data.byUid == uid()
           && request.resource.data.at == request.time
           && request.resource.data.text is string
