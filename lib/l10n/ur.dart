@@ -119,6 +119,7 @@ const Map<String, String> urdu = {
   'Pot per month': 'ہر مہینے کی کمیٹی',
   'Pot per week': 'ہر ہفتے کی کمیٹی',
   'Privacy policy': 'پرائیویسی پالیسی',
+  'Ad privacy choices': 'اشتہارات کی پرائیویسی',
   'Profile': 'پروفائل',
   'Read': 'دیکھنا',
   'Read link created for {name}': '{name} کے لیے دیکھنے کا لنک بنایا گیا',

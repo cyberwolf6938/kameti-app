@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'ads/ads.dart';
 import 'data/firebase_store.dart';
 import 'data/mock_store.dart';
 import 'data/store.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   AppStore.instance = await _openStore();
   runApp(const KametiApp());
   _listenForInviteLinks();
+  unawaited(Ads.init());
 }
 
 /// Firebase when the app was built with google-services.json, otherwise the

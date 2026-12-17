@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../data/store.dart';
@@ -71,6 +72,8 @@ class _CreateCommitteeScreenState extends State<CreateCommitteeScreen> {
       startDate: _start,
     );
     Navigator.of(context).pop();
+    // Only after the committee is saved and the form is closed.
+    Ads.showAfterCommitteeCreated();
   }
 
   @override

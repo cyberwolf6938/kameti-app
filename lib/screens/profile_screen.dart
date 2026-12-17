@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../data/store.dart';
@@ -102,6 +103,17 @@ class ProfileScreen extends StatelessWidget {
                 launchUrl(url, mode: LaunchMode.externalApplication);
               }
             },
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: Ads.privacyOptionsRequired,
+            builder: (context, required, _) => !required
+                ? const SizedBox.shrink()
+                : ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.ads_click_outlined),
+                    title: Text(tr('Ad privacy choices')),
+                    onTap: Ads.showPrivacyOptions,
+                  ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../data/store.dart';
@@ -65,6 +66,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
   @override
   void initState() {
     super.initState();
+    Ads.drawOpened();
     final c = AppStore.instance.findById(widget.committeeId);
     if (c != null) {
       _pool = _remaining(c);
@@ -76,6 +78,7 @@ class _LiveDrawScreenState extends State<LiveDrawScreen>
 
   @override
   void dispose() {
+    Ads.drawClosed();
     AppStore.instance.setWatching(widget.committeeId, false);
     _spin.dispose();
     _burst.dispose();

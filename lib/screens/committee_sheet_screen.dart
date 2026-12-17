@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../data/store.dart';
@@ -28,6 +29,17 @@ class CommitteeSheetScreen extends StatelessWidget {
         final cs = Theme.of(context).colorScheme;
         final canEdit = c.canEditSheet;
 
+        return Column(
+          children: [
+            Expanded(child: _sheetList(context, c, cs, canEdit)),
+            AdBanner(adUnitId: Ads.sheetBanner),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _sheetList(BuildContext context, Committee c, ColorScheme cs, bool canEdit) {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
@@ -106,8 +118,6 @@ class CommitteeSheetScreen extends StatelessWidget {
             _Grid(committee: c, canEdit: canEdit),
           ],
         );
-      },
-    );
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../data/store.dart';
@@ -32,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = theme.colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: AdBanner(adUnitId: Ads.dashboardBanner),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(const CreateCommitteeScreen()),
         icon: const Icon(Icons.add_rounded),

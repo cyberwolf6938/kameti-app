@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ads.dart';
 import '../l10n/strings.dart';
 
 import '../theme/palette.dart';
@@ -22,11 +23,17 @@ class _SplashScreenState extends State<SplashScreen> {
     Future<void>.delayed(Duration(milliseconds: 1600), () {
       if (!mounted) return;
       // Already signed in: straight to the dashboard.
+      final signedIn = AppStore.instance.signedIn;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => AppStore.instance.signedIn ? const HomeScreen() : OnboardingScreen(),
+          builder: (_) => signedIn ? const HomeScreen() : OnboardingScreen(),
         ),
       );
+      if (signedIn) {
+        Ads.showAppOpenOnColdStart();
+      } else {
+        Ads.skipAppOpen();
+      }
     });
   }
 
