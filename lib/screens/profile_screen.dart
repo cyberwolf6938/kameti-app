@@ -115,6 +115,22 @@ class ProfileScreen extends StatelessWidget {
                     onTap: Ads.showPrivacyOptions,
                   ),
           ),
+          if (Ads.debugPanel)
+            ValueListenableBuilder<List<String>>(
+              valueListenable: Ads.events,
+              builder: (context, lines, _) => Container(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SelectableText(
+                  'Ads debug\n${lines.isEmpty ? '(nothing yet)' : lines.join('\n')}',
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.logout_rounded),

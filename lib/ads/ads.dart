@@ -30,11 +30,33 @@ class Ads {
   static const _testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
   static const _testAppOpenId = 'ca-app-pub-3940256099942544/9257395921';
 
-  static String get dashboardBanner => kReleaseMode ? _dashboardBannerId : _testBannerId;
-  static String get sheetBanner => kReleaseMode ? _sheetBannerId : _testBannerId;
+  /// `--dart-define=TEST_ADS=true`: Google's test units even in a release
+  /// build, to check that the ad code works on a phone.
+  static const bool _forceTestAds = bool.fromEnvironment('TEST_ADS');
+
+  /// `--dart-define=ADS_DEBUG=true`: Profile shows every ad event and error,
+  /// to find out why ads don't show. Off in the normal app.
+  static const bool debugPanel = bool.fromEnvironment('ADS_DEBUG');
+
+  static bool get _real => kReleaseMode && !_forceTestAds;
+  static String get dashboardBanner => _real ? _dashboardBannerId : _testBannerId;
+  static String get sheetBanner => _real ? _sheetBannerId : _testBannerId;
   static String get _interstitialUnit =>
-      kReleaseMode ? _newCommitteeInterstitialId : _testInterstitialId;
-  static String get _appOpenUnit => kReleaseMode ? _appOpenId : _testAppOpenId;
+      _real ? _newCommitteeInterstitialId : _testInterstitialId;
+  static String get _appOpenUnit => _real ? _appOpenId : _testAppOpenId;
+
+  /// Ad events for the debug panel, newest last.
+  static final ValueNotifier<List<String>> events = ValueNotifier(const []);
+
+  static void _log(String line) {
+    debugPrint('Ads: $line');
+    final t = DateTime.now();
+    final stamp = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+    final list = [...events.value, '$stamp $line'];
+    events.value = list.length > 60 ? list.sublist(list.length - 60) : list;
+  }
+
+  static String _err(AdError e) => 'code ${e.code} · ${e.message}';
 
   static const _appOpenGap = Duration(hours: 1);
   static const _keyLaunched = 'ads.launchedBefore';
@@ -85,17 +107,24 @@ class Ads {
       final sinceLast = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastMs));
       _appOpenAllowed = !firstLaunch && sinceLast >= _appOpenGap;
 
+      _log(_real ? 'Real ad units' : 'Google TEST ad units');
       await _gatherConsent();
-      if (!await ConsentInformation.instance.canRequestAds()) {
+      final status = await ConsentInformation.instance.getConsentStatus();
+      final can = await ConsentInformation.instance.canRequestAds();
+      _log('Consent: ${status.name}, can request ads: $can');
+      if (!can) {
         _appOpenDone = true;
         return;
       }
-      await MobileAds.instance.initialize();
+      final init = await MobileAds.instance.initialize();
+      init.adapterStatuses.forEach((name, s) {
+        _log('SDK ${name.split('.').last}: ${s.state.name} ${s.description}');
+      });
       ready.value = true;
       if (_appOpenAllowed) _loadAppOpen();
       _loadInterstitial();
     } catch (e) {
-      debugPrint('Ads not started: $e');
+      _log('Ads not started: $e');
       _appOpenDone = true;
     }
   }
@@ -106,13 +135,13 @@ class Ads {
       ConsentRequestParameters(),
       () async {
         await ConsentForm.loadAndShowConsentFormIfRequired((error) {
-          if (error != null) debugPrint('Consent form: ${error.message}');
+          if (error != null) _log('Consent form: code ${error.errorCode} · ${error.message}');
         });
         await _updatePrivacyOptions();
         if (!done.isCompleted) done.complete();
       },
       (error) {
-        debugPrint('Consent info: ${error.message}');
+        _log('Consent info: code ${error.errorCode} · ${error.message}');
         if (!done.isCompleted) done.complete();
       },
     );
@@ -146,6 +175,7 @@ class Ads {
       request: const AdRequest(),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
+          _log('App open ad loaded');
           if (_appOpenDone) {
             // Too late: the dashboard has been in use for a while.
             ad.dispose();
@@ -155,7 +185,7 @@ class Ads {
           _settleAppOpen();
         },
         onAdFailedToLoad: (error) {
-          debugPrint('App open ad: ${error.message}');
+          _log('App open ad failed: ${_err(error)}');
           _appOpenDone = true;
           _settleAppOpen();
         },
@@ -216,12 +246,13 @@ class Ads {
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          _log('Interstitial loaded');
           _loadingInterstitial = false;
           _interstitial = ad;
         },
         onAdFailedToLoad: (error) {
           _loadingInterstitial = false;
-          debugPrint('Interstitial: ${error.message}');
+          _log('Interstitial failed: ${_err(error)}');
         },
       ),
     );
@@ -300,10 +331,11 @@ class _AdBannerState extends State<AdBanner> {
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) {
+          Ads._log('Banner loaded');
           if (mounted) setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
-          debugPrint('Banner: ${error.message}');
+          Ads._log('Banner failed: ${Ads._err(error)}');
           ad.dispose();
           if (identical(ad, _ad)) _ad = null;
           if (mounted) setState(() => _loaded = false);
